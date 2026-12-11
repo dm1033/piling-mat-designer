@@ -75,7 +75,7 @@ export default function BlogArticle() {
     }
     return () => {
       // Reset on unmount
-      document.title = "BRE470 Piling Mat Designer \u2014 Professional Working Platform Design Certificates";
+      document.title = "BRE470 Piling Mat Designer \u2014 Preliminary Working Platform Calculator";
       const canonical = document.querySelector('link[rel="canonical"]');
       if (canonical) canonical.setAttribute("href", "https://www.bre470pilingmatdesign.com");
       const jsonLd = document.getElementById("article-jsonld");
@@ -248,16 +248,16 @@ export default function BlogArticle() {
               <CardContent className="pt-6 pb-6 text-center">
                 <CheckCircle2 className="w-10 h-10 text-primary mx-auto mb-3" />
                 <h3 className="font-heading text-xl font-bold mb-2">
-                  Get Your BRE470 Design Certificate
+                  Try the Preliminary Calculator
                 </h3>
                 <p className="text-muted-foreground mb-4 max-w-lg mx-auto">
-                  Professional working platform design with full calculations and check certificate
-                  signed by David Miller — £299.99 per design.
+                  Free to use. Results are not checked by an engineer and are not a design. A design
+                  pack is issued only after an engineer has checked and approved the design.
                 </p>
                 <Link href="/calculator">
                   <Button size="lg" className="h-12 px-8 font-heading font-bold gap-2">
                     <Calculator className="w-5 h-5" />
-                    Start Your Design
+                    Open the Calculator
                     <ArrowRight className="w-5 h-5" />
                   </Button>
                 </Link>

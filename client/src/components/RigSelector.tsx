@@ -124,7 +124,7 @@ export default function RigSelector({ onSelect, selectedRigId, onClear }: RigSel
               {selectedRig.manufacturer} {selectedRig.model}
             </div>
             <div className="text-sm text-muted-foreground">
-              {selectedRig.operatingWeight}t · W={selectedRig.W}m · q1k={selectedRig.q1k} kPa · q2k={selectedRig.q2k} kPa
+              {selectedRig.operatingWeight}t · W={selectedRig.W}m · L1={selectedRig.L1}m · L2={selectedRig.L2}m · pressures not filled
             </div>
           </div>
           <Button variant="ghost" size="sm" onClick={handleClear} className="flex-shrink-0">
@@ -239,8 +239,6 @@ export default function RigSelector({ onSelect, selectedRigId, onClear }: RigSel
                         <span>W={rig.W}m</span>
                         <span>L1={rig.L1}m</span>
                         <span>L2={rig.L2}m</span>
-                        <span>q1k={rig.q1k}</span>
-                        <span>q2k={rig.q2k}</span>
                       </div>
                     </button>
                   ))}

@@ -123,16 +123,16 @@ export default function AdminDesignDetail() {
         </Card>
       </div>
 
-      {/* Certificate Status */}
+      {/* Certificate generated on payment before review existed. Not an issued design pack. */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-heading flex items-center gap-2">
-            <FileText className="w-4 h-4" /> Certificate
+            <FileText className="w-4 h-4" /> Legacy certificate (generated on payment, unverified)
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <DetailRow
-            label="Issued"
+            label="Generated"
             value={
               design.certificateIssued ? (
                 <Badge className="bg-blue-100 text-blue-800">Yes</Badge>
@@ -141,7 +141,7 @@ export default function AdminDesignDetail() {
               )
             }
           />
-          <DetailRow label="Issued At" value={formatDate(design.certificateIssuedAt)} />
+          <DetailRow label="Generated At" value={formatDate(design.certificateIssuedAt)} />
           <DetailRow label="Designer" value={design.certificate.designer} />
           <DetailRow label="Title" value={design.certificate.title} />
           <DetailRow label="Company" value={design.certificate.company} />

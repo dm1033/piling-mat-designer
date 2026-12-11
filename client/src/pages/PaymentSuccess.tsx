@@ -1,8 +1,8 @@
 /**
- * Payment Success Page — Official Design Pack model
- * Shows after Stripe checkout completes for a £299.99 design pack purchase.
- * The pack (PDF drawings, calculations, risk assessment, certificate) is
- * emailed automatically; this page confirms that and offers a direct download.
+ * Payment received page.
+ * Shown after Stripe checkout for a design pack. Payment submits the design
+ * for engineering review; it does not issue anything. This page says so and
+ * offers no download.
  */
 import { useEffect, useMemo } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -10,10 +10,8 @@ import { trpc } from "@/lib/trpc";
 import { Link, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle2, FileCheck, Calculator, ArrowRight, HardHat, Loader2, Mail, Download } from "lucide-react";
+import { CheckCircle2, FileCheck, Calculator, ArrowRight, HardHat, Loader2, Clock } from "lucide-react";
 import { getLoginUrl } from "@/const";
-import { downloadBase64Pdf } from "@/lib/utils";
-import { toast } from "sonner";
 
 export default function PaymentSuccess() {
   const { isAuthenticated, loading: authLoading } = useAuth();
@@ -78,30 +76,31 @@ export default function PaymentSuccess() {
             </div>
 
             <div>
-              <h1 className="font-heading text-2xl sm:text-3xl font-bold">Payment Successful!</h1>
+              <h1 className="font-heading text-2xl sm:text-3xl font-bold">Payment received</h1>
               <p className="text-muted-foreground mt-2">
-                Your official design pack is on its way.
+                Your design is awaiting engineering review. Nothing has been issued yet.
               </p>
             </div>
 
             <div className="flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-left">
-              <Mail className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-              <p className="text-sm text-muted-foreground">
-                The <span className="font-medium text-foreground">official PDF pack</span> — design
-                drawings, full BRE470 calculations, risk assessment and signed check certificate — is
-                being emailed to your checkout address. You can also download it below or from My Designs.
+              <Clock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <p className="text-sm text-muted-foreground" data-testid="awaiting-review">
+                A design pack is issued only after an engineer has
+                <span className="font-medium text-foreground"> checked and approved</span> the design.
+                We will contact you at your checkout address. Until then the on-screen calculation
+                remains preliminary: do not build or accept plant onto a platform on the strength of it.
               </p>
             </div>
 
             {isLoading ? (
               <div className="flex items-center justify-center gap-2 text-muted-foreground">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>Loading certificate details...</span>
+                <span>Loading design details...</span>
               </div>
             ) : design ? (
               <div className="bg-muted/50 rounded-xl p-6 text-left space-y-3">
                 <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Certificate Ref:</span>
+                  <span className="text-sm text-muted-foreground">Reference:</span>
                   <span className="font-mono font-bold text-primary">{design.certificateRef}</span>
                 </div>
                 <div className="flex justify-between">
@@ -123,17 +122,16 @@ export default function PaymentSuccess() {
               </div>
             ) : designId ? (
               <div className="text-sm text-muted-foreground">
-                Certificate is being processed. It may take a moment for payment to be confirmed.
+                It may take a moment for payment to be confirmed.
               </div>
             ) : null}
 
             <div className="space-y-3">
-              {design && <DownloadPackButton designId={design.id} />}
               {design && (
                 <Link href={`/certificate/${design.id}`}>
                   <Button variant="outline" size="lg" className="w-full h-12 gap-2">
                     <FileCheck className="w-5 h-5" />
-                    View Certificate Online
+                    View review status
                     <ArrowRight className="w-5 h-5" />
                   </Button>
                 </Link>
@@ -157,27 +155,5 @@ export default function PaymentSuccess() {
         </Card>
       </main>
     </div>
-  );
-}
-
-function DownloadPackButton({ designId }: { designId: number }) {
-  const downloadPack = trpc.design.downloadPack.useMutation({
-    onSuccess: data => {
-      downloadBase64Pdf(data.base64, data.filename);
-      toast.success("Design pack downloaded");
-    },
-    onError: err => toast.error(err.message || "Failed to generate PDF pack"),
-  });
-
-  return (
-    <Button
-      size="lg"
-      className="w-full h-14 text-lg font-heading font-bold gap-2"
-      disabled={downloadPack.isPending}
-      onClick={() => downloadPack.mutate({ designId })}
-    >
-      {downloadPack.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
-      Download PDF Pack
-    </Button>
   );
 }

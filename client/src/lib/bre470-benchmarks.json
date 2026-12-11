@@ -1,0 +1,5 @@
+{
+  "about": "Reference calculations against which the BRE470 engine is verified. Each case must be taken from BR 470 itself or worked by hand from it by a competent engineer, never produced by running this software. Until this file holds verified cases the engine is unverified against BR 470.",
+  "howToAdd": "Add an object to cases with: id; source (the BR 470 clause, table or worked example, or 'hand calculation'); verifiedBy (name and qualification of the engineer); verifiedOn (date); inputs (as the calculator takes them); expected.designThicknessMm, and optionally expected.platformRequired.",
+  "cases": []
+}
