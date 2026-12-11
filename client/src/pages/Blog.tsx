@@ -125,8 +125,8 @@ export default function Blog() {
             Ready to Design Your Working Platform?
           </h2>
           <p className="text-primary-foreground/80 text-lg mb-6 max-w-2xl mx-auto">
-            Get a professional BRE470 design certificate for £299.99 — full calculations,
-            cross-section diagram, and check certificate signed by David Miller.
+            Try the free preliminary calculator. A design pack is issued only after an
+            engineer has checked and approved the design.
           </p>
           <Link href="/calculator">
             <Button
@@ -135,7 +135,7 @@ export default function Blog() {
               className="h-14 px-8 text-lg font-heading font-bold gap-2 border-white/30 text-white hover:bg-white/10"
             >
               <Calculator className="w-5 h-5" />
-              Start Your Design
+              Open the Calculator
               <ArrowRight className="w-5 h-5" />
             </Button>
           </Link>

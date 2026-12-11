@@ -37,7 +37,7 @@ export default function AdminDashboard() {
           loading={isLoading}
         />
         <StatCard
-          title="Paid Certificates"
+          title="Paid Designs"
           value={stats?.paidDesigns}
           icon={<CheckCircle2 className="w-5 h-5" />}
           loading={isLoading}
@@ -71,15 +71,15 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
               <span className="text-muted-foreground">Product:</span>{" "}
-              <span className="font-medium">BRE470 Working Platform Design & Certificate</span>
+              <span className="font-medium">BRE470 design pack — issued after engineering review</span>
             </div>
             <div>
               <span className="text-muted-foreground">Price:</span>{" "}
-              <span className="font-medium">£299.99 per design</span>
+              <span className="font-medium">£299.99 per design (online checkout closed)</span>
             </div>
             <div>
-              <span className="text-muted-foreground">Certificate Signer:</span>{" "}
-              <span className="font-medium">David Miller, Temporary Works Designer</span>
+              <span className="text-muted-foreground">Sign-off:</span>{" "}
+              <span className="font-medium">Designer, checker and approver per revision</span>
             </div>
             <div>
               <span className="text-muted-foreground">Standard:</span>{" "}

@@ -1,6 +1,6 @@
 /**
- * My Designs / Account Page — Per-design certificate model
- * Shows list of purchased design certificates with links to view each one.
+ * My Designs / Account Page
+ * Lists the designs this user has submitted, each with its review state.
  */
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -130,7 +130,7 @@ export default function Account() {
                 </div>
                 <h3 className="font-heading text-lg font-bold mb-2">No designs yet</h3>
                 <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
-                  Design free in the calculator, then purchase the official design pack to see it here.
+                  Designs submitted for engineering review appear here. The calculator itself is free and needs no account.
                 </p>
                 <Link href="/calculator">
                   <Button size="lg" className="gap-2">
