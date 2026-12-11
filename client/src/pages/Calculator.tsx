@@ -56,8 +56,11 @@ export default function Calculator() {
   const [W, setW] = useState<string>("0.7");
   const [L1, setL1] = useState<string>("3.6");
   const [L2, setL2] = useState<string>("3.1");
-  const [q1k, setQ1k] = useState<string>("140");
-  const [q2k, setQ2k] = useState<string>("190");
+  // Track pressures start blank and are never filled from the rig list. They
+  // have to come from the rig supplier's loading data for the configuration
+  // and operation on site.
+  const [q1k, setQ1k] = useState<string>("");
+  const [q2k, setQ2k] = useState<string>("");
   const [Tult, setTult] = useState<string>("30");
 
   // Granular-specific inputs
@@ -103,8 +106,11 @@ export default function Calculator() {
     setW(String(rig.W));
     setL1(String(rig.L1));
     setL2(String(rig.L2));
-    setQ1k(String(rig.q1k));
-    setQ2k(String(rig.q2k));
+    // The rig list's q1k and q2k are the rig's weight spread evenly over both
+    // tracks (see rig-database.ts). That is a lower bound, not a design
+    // loading, so selecting a rig clears the pressures instead of filling them.
+    setQ1k("");
+    setQ2k("");
   }, []);
 
   const handleRigClear = useCallback(() => {
@@ -447,9 +453,15 @@ export default function Calculator() {
                 <FieldGroup label="Track Length L2" unit="m" value={L2} onChange={setL2} hint="Loaded length" type="number" min={0} />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <FieldGroup label="Track Pressure q1k" unit="kPa" value={q1k} onChange={setQ1k} hint="Max (outrigger)" type="number" min={0} />
-                <FieldGroup label="Track Pressure q2k" unit="kPa" value={q2k} onChange={setQ2k} hint="Max (slewing)" type="number" min={0} />
+                <FieldGroup label="Track Pressure q1k" unit="kPa" value={q1k} onChange={setQ1k} hint="Load case 1, from rig loading data" type="number" min={0} />
+                <FieldGroup label="Track Pressure q2k" unit="kPa" value={q2k} onChange={setQ2k} hint="Load case 2, from rig loading data" type="number" min={0} />
               </div>
+              <p className="text-xs text-muted-foreground" data-testid="pressure-note">
+                Enter the track bearing pressures for each load case from the rig supplier's loading
+                data for the configuration and operation on site. The rig list fills track geometry
+                only. A rig's weight spread evenly over both tracks is lower than a working rig exerts
+                and must not be used here.
+              </p>
             </CardContent>
           </Card>
 
