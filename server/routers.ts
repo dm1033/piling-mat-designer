@@ -7,6 +7,7 @@ import { notifyOwner } from "./_core/notification";
 import { PRODUCT, CPD_PRODUCT, CERTIFICATE, formatPrice } from "./products";
 import Stripe from "stripe";
 import { z } from "zod";
+import { validateAndCalculate } from "./validation";
 
 const getStripe = () => {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -45,11 +46,12 @@ export const appRouter = router({
         projectName: z.string().min(1, "Project name is required"),
         siteLocation: z.string().optional(),
         clientName: z.string().optional(),
-        calculationInputs: z.any(),
-        calculationResult: z.any(),
+        calculationInputs: z.unknown(),
+        calculationResult: z.unknown().optional(), // Legacy clients only; never trusted
         promotionCodeId: z.string().optional(), // Stripe promotion code ID (e.g. promo_xxx)
       }))
       .mutation(async ({ ctx, input }) => {
+        const validated = validateAndCalculate(input.calculationInputs);
         const stripe = getStripe();
         const origin = ctx.req.headers.origin || ctx.req.headers.referer || "http://localhost:3000";
 
@@ -64,8 +66,8 @@ export const appRouter = router({
           projectName: input.projectName,
           siteLocation: input.siteLocation || undefined,
           clientName: input.clientName || undefined,
-          calculationInputs: input.calculationInputs,
-          calculationResult: input.calculationResult,
+          calculationInputs: validated.inputs,
+          calculationResult: validated.result,
         });
 
         // Create Stripe checkout session — card + PayPal

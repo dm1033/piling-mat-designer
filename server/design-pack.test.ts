@@ -141,34 +141,37 @@ describe("Risk assessment generator", () => {
   });
 });
 
-describe("Design pack PDF generation", () => {
-  it("generates a valid multi-page PDF for a paid design", async () => {
-    const pdf = await generateDesignPackPdf(makeDesign());
-    expect(pdf.length).toBeGreaterThan(10_000);
-    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    // Cover + certificate + calcs + 2 drawings + RA + notes ≥ 7 pages
-    const pageCount = (pdf.toString("latin1").match(/\/Type \/Page[^s]/g) || []).length;
-    expect(pageCount).toBeGreaterThanOrEqual(7);
+describe("Official design pack issuance hold", () => {
+  // These replace the PR #12 tests that asserted a PDF was produced. Those
+  // tests fed the renderer the hand-typed result at the top of this file
+  // (450 mm, never computed by the engine) and a certificate came out. The
+  // renderer certified whatever it was handed, so it must stay shut until
+  // issuance is bound to a checked and approved revision.
+  it("refuses to render an official pack, even for a paid design", async () => {
+    await expect(generateDesignPackPdf(makeDesign())).rejects.toThrow(
+      /disabled pending verified engineering checking and approval/
+    );
   });
 
-  it("generates a PDF even for a granular design without reinforcement", async () => {
-    const design = makeDesign({
-      calculationInputs: {
-        subgradeType: "granular",
-        phiSubgrade: 35,
-        gammaSubgrade: 20,
-        phiPlatform: 40,
-        gammaPlatform: 20,
-        W: 0.8,
-        L1: 4.0,
-        L2: 3.5,
-        q1k: 150,
-        q2k: 200,
-        waterTableNear: true,
-        useReinforcement: false,
-      } as any,
+  it("is not unlocked by the legacy certificateIssued flag", async () => {
+    const legacy = makeDesign({
+      paymentStatus: "completed",
+      certificateIssued: true,
+      certificateIssuedAt: new Date("2026-08-01"),
+      packEmailStatus: "sent",
     });
-    const pdf = await generateDesignPackPdf(design);
-    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    await expect(generateDesignPackPdf(legacy)).rejects.toThrow(/disabled pending/);
+  });
+
+  it("is not unlocked by any environment variable", async () => {
+    const saved = { ...process.env };
+    try {
+      for (const name of ["CERTIFICATE_APPROVED", "ISSUANCE_ENABLED", "ALLOW_ISSUANCE", "NODE_ENV"]) {
+        process.env[name] = name === "NODE_ENV" ? "test" : "true";
+        await expect(generateDesignPackPdf(makeDesign())).rejects.toThrow(/disabled pending/);
+      }
+    } finally {
+      process.env = saved;
+    }
   });
 });

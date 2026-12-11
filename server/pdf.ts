@@ -13,6 +13,7 @@
  * this is the official record; the on-screen tool output is a draft only.
  */
 import PDFDocument from "pdfkit";
+import { assertOfficialIssuanceDisabled } from "./issuance-hold";
 import type { Design } from "../drizzle/schema";
 import { CERTIFICATE } from "./products";
 import { generateRiskAssessment, riskRating, riskBand } from "@shared/risk-assessment";
@@ -37,6 +38,7 @@ function formatDateGB(d: Date | string | null | undefined): string {
 
 /** Generate the full design pack as a Buffer. */
 export async function generateDesignPackPdf(design: Design): Promise<Buffer> {
+  assertOfficialIssuanceDisabled();
   const inputs = (design.calculationInputs || {}) as any;
   const result = (design.calculationResult || {}) as any;
   const issuedDate = formatDateGB(design.certificateIssuedAt || design.createdAt);

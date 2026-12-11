@@ -60,7 +60,7 @@ export function registerStripeWebhook(app: Express) {
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-  if (!stripeSecretKey) {
+  if (!stripeSecretKey || !webhookSecret) {
     console.warn("[Stripe] STRIPE_SECRET_KEY not set, webhook disabled");
     return;
   }
@@ -78,7 +78,7 @@ export function registerStripeWebhook(app: Express) {
           const sig = req.headers["stripe-signature"] as string;
           event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
         } else {
-          event = JSON.parse(req.body.toString());
+          throw new Error("Webhook signing secret missing");
         }
       } catch (err: any) {
         console.error("[Stripe Webhook] Signature verification failed:", err.message);
@@ -95,9 +95,12 @@ export function registerStripeWebhook(app: Express) {
 
       try {
         switch (event.type) {
+          case "checkout.session.async_payment_succeeded":
           case "checkout.session.completed": {
             const session = event.data.object as Stripe.Checkout.Session;
+            if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") break;
             const purchaseType = session.metadata?.purchase_type;
+            if (purchaseType !== "design" && purchaseType !== "cpd") break;
             const paymentIntentId = typeof session.payment_intent === "string"
               ? session.payment_intent
               : (session.payment_intent as any)?.id || `session_${session.id}`;
@@ -135,11 +138,12 @@ export function registerStripeWebhook(app: Express) {
                 await updateUserStripeCustomerId(parseInt(userId, 10), customerId);
               }
 
-              console.log(`[Stripe Webhook] Design paid for session ${session.id} — generating official PDF pack`);
+              console.log(`[Stripe Webhook] Design paid for session ${session.id} — awaiting engineering review`);
 
               // Generate the official PDF pack (certificate, calcs, drawings,
               // risk assessment) and email it to the customer.
-              await fulfilDesignPack(session.id);
+              // Engineering review must be completed before any official pack is generated.
+              await notifyOwner({title: "Paid design awaiting engineering review", content: `Session: ${session.id}`}).catch(() => {});
             }
             break;
           }

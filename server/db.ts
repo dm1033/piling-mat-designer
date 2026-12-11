@@ -157,8 +157,7 @@ export async function markDesignPaid(stripeSessionId: string, paymentIntentId: s
   await db.update(designs).set({
     paymentStatus: "completed",
     stripePaymentIntentId: paymentIntentId,
-    certificateIssued: true,
-    certificateIssuedAt: new Date(),
+    // Payment is not engineering approval. Preserve existing issue history.
     ...(customerEmail ? { customerEmail } : {}),
   }).where(eq(designs.stripeSessionId, stripeSessionId));
 }
