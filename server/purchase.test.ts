@@ -44,13 +44,24 @@ vi.mock("./db", () => ({
   getUserByOpenId: vi.fn().mockResolvedValue(undefined),
 }));
 
+// The paid-checkout gate. The real one is closed while issuance is held, so the
+// code behind it is reached here by opening a stand-in. The real value is
+// asserted separately below.
+const gate = vi.hoisted(() => ({ open: true }));
+vi.mock("./issuance-hold", async importOriginal => {
+  const actual = await importOriginal<typeof import("./issuance-hold")>();
+  return { ...actual, isPaidDesignCheckoutOpen: () => gate.open };
+});
+
+const stripeSessionCreate = vi.hoisted(() => vi.fn());
+
 // Mock Stripe
 vi.mock("stripe", () => {
   return {
     default: vi.fn().mockImplementation(() => ({
       checkout: {
         sessions: {
-          create: vi.fn().mockResolvedValue({
+          create: stripeSessionCreate.mockResolvedValue({
             id: "cs_test_123",
             url: "https://checkout.stripe.com/test",
           }),
@@ -165,6 +176,11 @@ describe("design.createCheckout (protected)", () => {
     vi.clearAllMocks();
   });
 
+  beforeEach(() => {
+    gate.open = true;
+    stripeSessionCreate.mockResolvedValue({ id: "cs_test_123", url: "https://checkout.stripe.com/test" });
+  });
+
   // A complete, in-scope design. Before the assurance containment this test
   // posted `{ subgradeType: "cohesive", cu: 40 }` with a hand-typed result of
   // 600 mm and the server stored both as given.
@@ -253,6 +269,43 @@ describe("design.createCheckout (protected)", () => {
     expect(vi.mocked(db.createDesign)).not.toHaveBeenCalled();
   });
 
+  describe("while issuance is held", () => {
+    it("the real gate is closed", async () => {
+      const actual = await vi.importActual<typeof import("./issuance-hold")>("./issuance-hold");
+      expect(actual.isPaidDesignCheckoutOpen()).toBe(false);
+    });
+
+    it("takes no payment for a pack that cannot be issued", async () => {
+      gate.open = false;
+      const db = await import("./db");
+      const caller = appRouter.createCaller(createAuthContext());
+      await expect(
+        caller.design.createCheckout({ projectName: "Closed", calculationInputs: validInputs })
+      ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+      expect(stripeSessionCreate).not.toHaveBeenCalled();
+      expect(vi.mocked(db.createDesign)).not.toHaveBeenCalled();
+    });
+
+    it("still reports a refused design as refused, not as checkout being closed", async () => {
+      gate.open = false;
+      const caller = appRouter.createCaller(createAuthContext());
+      await expect(
+        caller.design.createCheckout({
+          projectName: "Refused",
+          calculationInputs: { ...validInputs, phiPlatform: 35, q1k: 200, q2k: 300 },
+        })
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+
+    it("tells the client whether checkout is open", async () => {
+      const caller = appRouter.createCaller(createPublicContext());
+      gate.open = false;
+      expect((await caller.design.product()).checkoutOpen).toBe(false);
+      gate.open = true;
+      expect((await caller.design.product()).checkoutOpen).toBe(true);
+    });
+  });
+
   it("requires project name", async () => {
     const caller = appRouter.createCaller(createAuthContext());
     await expect(
@@ -273,5 +326,23 @@ describe("design.createCheckout (protected)", () => {
         calculationResult: {},
       })
     ).rejects.toThrow();
+  });
+});
+
+describe("legacy pack routes", () => {
+  // downloadPack and resendPack rebuilt a pack from whatever was in the
+  // database for any paid design. They were removed outright rather than
+  // left behind the issuance hold, so that lifting the hold cannot reopen them.
+  it("are gone from the router", () => {
+    const names = Object.keys((appRouter as any)._def.procedures);
+    expect(names).toContain("design.createCheckout");
+    for (const gone of ["design.downloadPack", "design.resendPack"]) {
+      expect(names).not.toContain(gone);
+    }
+  });
+
+  it("the webhook module no longer exports an auto-fulfilment function", async () => {
+    const mod = await import("./stripe-webhook");
+    expect(Object.keys(mod)).toEqual(["registerStripeWebhook"]);
   });
 });

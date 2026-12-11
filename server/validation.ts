@@ -1,29 +1,22 @@
-import { z } from 'zod';
-import { calculateDesign } from '../client/src/lib/bre470-calc';
+import { TRPCError } from "@trpc/server";
+import { OUT_OF_SCOPE_MESSAGE, screenDesign } from "../shared/design-screening";
 
-// Conservative automated intake envelope, aligned with Android PR #14.
-// These are software screening limits, not an engineering approval.
-const positive = z.number().finite().min(0.01);
-const common = {
-  phiPlatform: z.number().finite().min(35).max(45),
-  gammaPlatform: z.number().finite().min(1).max(30),
-  W: positive, L1: positive, L2: positive, q1k: positive, q2k: positive,
-  useReinforcement: z.boolean(), Tult: positive.optional(),
-};
-const schema = z.discriminatedUnion('subgradeType', [
-  z.object({...common, subgradeType: z.literal('cohesive'), cu: z.number().finite().min(20).max(80)}),
-  z.object({...common, subgradeType: z.literal('granular'), phiSubgrade: z.number().finite().min(25).max(45), gammaSubgrade: z.number().finite().min(1).max(30), waterTableNear: z.boolean()}),
-]).superRefine((v, ctx) => {
-  if (v.W > v.L1 || v.W > v.L2) ctx.addIssue({code:'custom', message:'Track width exceeds effective loaded length'});
-  if (v.useReinforcement && v.Tult === undefined) ctx.addIssue({code:'custom', message:'Reinforcement strength required'});
-});
+/**
+ * Server-side gate for anything that will be stored, charged for or issued.
+ *
+ * Reruns the calculation from validated inputs and refuses whatever the
+ * shared screen refuses. The rules themselves live in
+ * shared/design-screening.ts so the on-screen calculator applies the same
+ * ones; this wrapper keeps the throwing interface the assurance review's
+ * containment candidate introduced.
+ */
 export function validateAndCalculate(raw: unknown) {
-  const inputs = schema.parse(raw);
-  const result = calculateDesign(inputs);
-  if (result.status !== 'pass' || !result.platformMaterialAdequate || result.steps.some(s => s.status === 'fail') ||
-      ![result.designThickness, result.designThicknessMm, result.unreinforcedThickness, ...(result.reinforcedThickness === undefined ? [] : [result.reinforcedThickness])].every(n => Number.isFinite(n) && n >= 0) ||
-      result.designThicknessMm >= 3000 || (result.platformRequired && result.designThicknessMm <= 0)) {
-    throw new Error('Outside automated design intake scope; specialist engineering assessment required.');
+  const outcome = screenDesign(raw);
+  if (!outcome.inScope) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `${OUT_OF_SCOPE_MESSAGE} ${outcome.reasons.map(r => r.message).join(" ")}`.trim(),
+    });
   }
-  return { inputs, result };
+  return { inputs: outcome.inputs, result: outcome.result };
 }

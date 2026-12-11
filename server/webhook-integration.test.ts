@@ -54,16 +54,24 @@ describe("Per-design product configuration", () => {
     expect(name).toContain("design pack");
   });
 
-  it("product description covers the emailed PDF deliverables", () => {
+  it("product description lists the deliverables", () => {
     const desc = PRODUCT.description.toLowerCase();
-    expect(desc).toContain("email");
-    expect(desc).toContain("pdf");
     expect(desc).toContain("drawings");
+    expect(desc).toContain("calculations");
     expect(desc).toContain("risk assessment");
   });
 
-  it("product description mentions David Miller", () => {
-    expect(PRODUCT.description).toContain("David Miller");
+  it("product description says the pack follows engineering review, not payment", () => {
+    const text = `${PRODUCT.name} ${PRODUCT.description}`.toLowerCase();
+    expect(text).toContain("checked and approved by an engineer");
+    expect(text).toContain("payment alone does not issue it");
+  });
+
+  it("product copy promises neither a signature nor immediate delivery", () => {
+    const text = `${PRODUCT.name} ${PRODUCT.description}`.toLowerCase();
+    for (const claim of ["signed", "instant", "emailed to you", "official"]) {
+      expect(text).not.toContain(claim);
+    }
   });
 });
 
@@ -97,67 +105,6 @@ describe("Pricing helpers", () => {
 
   it("formatPrice handles the product price", () => {
     expect(formatPrice(PRODUCT.priceGBP)).toBe("£299.99");
-  });
-});
-
-describe("Webhook checkout.session.completed flow", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("marks design as paid and issues certificate when checkout completes", async () => {
-    const { getDb } = await import("./db");
-    const db = await getDb();
-
-    expect(db).not.toBeNull();
-
-    if (db) {
-      // Simulate marking design as paid via update
-      await db.update({} as any).set({
-        paymentStatus: "completed",
-        stripePaymentIntentId: "pi_test_123",
-        certificateIssued: true,
-        certificateIssuedAt: new Date(),
-      }).where({} as any);
-
-      expect(mockUpdate).toHaveBeenCalled();
-    }
-  });
-
-  it("creates design record with correct fields for pending payment", async () => {
-    const { getDb } = await import("./db");
-    const db = await getDb();
-
-    if (db) {
-      await db.insert({} as any).values({
-        userId: 1,
-        certificateRef: "BRE470-2026-00001",
-        amountPence: 29999,
-        stripeSessionId: "cs_test_456",
-        paymentStatus: "pending",
-        projectName: "Test Piling Project",
-        siteLocation: "Cambridge, CB1 2AB",
-        clientName: "Keller Group plc",
-        calculationInputs: { subgradeType: "cohesive", cu: 40 },
-        calculationResult: { designThicknessMm: 600, status: "pass" },
-        certificateIssued: false,
-      });
-
-      expect(mockInsert).toHaveBeenCalled();
-    }
-  });
-
-  it("handles missing user_id in session metadata gracefully", () => {
-    const session = {
-      metadata: {},
-      payment_intent: "pi_test_no_user",
-      id: "cs_test_no_user",
-      amount_total: 29999,
-      currency: "gbp",
-      customer: null,
-    };
-
-    expect(session.metadata).not.toHaveProperty("user_id");
   });
 });
 

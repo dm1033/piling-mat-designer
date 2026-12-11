@@ -1,6 +1,6 @@
 /**
  * BRE470 Piling Mat Designer — Product Configuration
- * Per-design payment model: £299.99 per design certificate
+ * Per-design payment model: £299.99 per design pack, issued after engineering review
  */
 
 export const CPD_PRODUCT = {
@@ -13,9 +13,9 @@ export const CPD_PRODUCT = {
 
 export const PRODUCT = {
   id: "bre470_design",
-  name: "BRE470 Official Design Pack",
+  name: "BRE470 Design Pack — issued after engineering review",
   description:
-    "Official BRE470 working platform design pack, emailed to you as a PDF: design drawings (cross-section & plan), full interpretive calculations, working platform risk assessment, and check certificate signed by David Miller, Temporary Works Designer. Designing on the site is free — you pay only for the official deliverables.",
+    "BRE470 working platform design pack: design drawings (cross-section & plan), calculations and working platform risk assessment. Issued only after the design has been checked and approved by an engineer; payment alone does not issue it.",
   priceGBP: 29999, // £299.99 in pence
   currency: "gbp" as const,
 };

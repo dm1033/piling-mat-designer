@@ -1,10 +1,11 @@
 /**
  * Calculator Page - BRE470 Working Platform Design Tool
  *
- * Designing is free and unlimited — anyone can run calculations and see
- * draft results on screen (marked NOT FOR CONSTRUCTION). The paid
- * deliverable (£299.99) is the Official Design Pack, emailed as a PDF:
- * drawings, full calculations, risk assessment and signed check certificate.
+ * Anyone can run calculations and see a preliminary thickness on screen,
+ * marked NOT FOR CONSTRUCTION. Inputs pass through the shared screen first
+ * (shared/design-screening.ts); a refused design shows the reasons and no
+ * thickness. A design pack is issued only after engineering review, never
+ * by this page and never by payment alone.
  */
 import { useState, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -23,8 +24,8 @@ import CrossSection from "@/components/CrossSection";
 import PlanView from "@/components/PlanView";
 import RiskPreview from "@/components/RiskPreview";
 import RigSelector from "@/components/RigSelector";
+import { screenDesign, type ScreeningReason } from "@shared/design-screening";
 import {
-  calculateDesign,
   type DesignInputs,
   type CohesiveInputs,
   type GranularInputs,
@@ -68,7 +69,10 @@ export default function Calculator() {
   const [inputMode, setInputMode] = useState<"rig" | "manual">("rig");
 
   // Result state
+  // `result` is only ever set for a design the shared screen accepts. A
+  // refused design sets `refusal` instead and never reaches the result view.
   const [result, setResult] = useState<DesignResult | null>(null);
+  const [refusal, setRefusal] = useState<ScreeningReason[] | null>(null);
 
   // Project details for certificate (shown after calculation)
   const [projectName, setProjectName] = useState("");
@@ -79,6 +83,9 @@ export default function Calculator() {
   const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
 
   // Stripe checkout mutation
+  const product = trpc.design.product.useQuery();
+  const checkoutOpen = product.data?.checkoutOpen === true;
+  const contact = product.data?.certificate;
   const createCheckout = trpc.design.createCheckout.useMutation({
     onSuccess: (data) => {
       if (data.checkoutUrl) {
@@ -140,8 +147,14 @@ export default function Calculator() {
   }, [subgradeType, cu, phiPlatform, gammaPlatform, W, L1, L2, q1k, q2k, useReinforcement, Tult, phiSubgrade, gammaSubgrade, waterTableNear]);
 
   const handleCalculate = useCallback(() => {
-    const res = calculateDesign(currentInputs as DesignInputs);
-    setResult(res);
+    const outcome = screenDesign(currentInputs);
+    if (outcome.inScope) {
+      setResult(outcome.result);
+      setRefusal(null);
+    } else {
+      setResult(null);
+      setRefusal(outcome.reasons);
+    }
     setShowSteps(false);
 
     // Scroll to results
@@ -156,7 +169,7 @@ export default function Calculator() {
       return;
     }
     if (!projectName.trim()) {
-      toast.error("Please enter a project name for the certificate.");
+      toast.error("Please enter a project name.");
       return;
     }
     if (!result) return;
@@ -166,13 +179,13 @@ export default function Calculator() {
       siteLocation: siteLocation.trim() || undefined,
       clientName: clientName.trim() || undefined,
       calculationInputs: currentInputs,
-      calculationResult: result,
       promotionCodeId: appliedPromo?.promotionCodeId,
     });
   }, [isAuthenticated, projectName, siteLocation, clientName, result, currentInputs, createCheckout, appliedPromo]);
 
   const handleReset = useCallback(() => {
     setResult(null);
+    setRefusal(null);
     setShowSteps(false);
     setProjectName("");
     setSiteLocation("");
@@ -207,7 +220,7 @@ export default function Calculator() {
         <div className="container py-2.5 flex items-center justify-center gap-2">
           <Sparkles className="w-4 h-4 text-primary" />
           <p className="text-sm font-medium text-primary text-center">
-            Design free — unlimited calculations. Pay only for the official PDF pack, emailed to you.
+            Preliminary calculator — results are not checked by an engineer and are not a design.
           </p>
         </div>
       </div>
@@ -276,8 +289,8 @@ export default function Calculator() {
                     onChange={setCu}
                     hint="Valid range: 20-80 kPa"
                     type="number"
-                    min={0}
-                    max={200}
+                    min={20}
+                    max={80}
                   />
                   <div className="bg-muted/50 rounded-lg p-3">
                     <p className="text-sm font-medium text-muted-foreground mb-2">Quick reference (Table B1):</p>
@@ -300,10 +313,10 @@ export default function Calculator() {
                     unit="°"
                     value={phiSubgrade}
                     onChange={setPhiSubgrade}
-                    hint="Typical: 25-45°"
+                    hint="Accepted range: 25-45°"
                     type="number"
-                    min={0}
-                    max={60}
+                    min={25}
+                    max={45}
                   />
                   <FieldGroup
                     label="Unit Weight of Subgrade (γ')"
@@ -319,7 +332,10 @@ export default function Calculator() {
                     <Switch checked={waterTableNear} onCheckedChange={setWaterTableNear} />
                     <div>
                       <Label className="text-sm font-medium">Water table within depth D</Label>
-                      <p className="text-xs text-muted-foreground">Reduces effective stress</p>
+                      <p className="text-xs text-muted-foreground">
+                        Not accounted for by this calculator. With this on, no thickness is given
+                        and the design needs an engineer's assessment.
+                      </p>
                     </div>
                   </div>
                 </>
@@ -341,10 +357,10 @@ export default function Calculator() {
                 unit="°"
                 value={phiPlatform}
                 onChange={setPhiPlatform}
-                hint="Well-graded crushed rock: 40-45°"
+                hint="Accepted range: 35-45°. Well-graded crushed rock: 40-45°"
                 type="number"
-                min={0}
-                max={60}
+                min={35}
+                max={45}
               />
               <div className="flex flex-wrap gap-2">
                 <QuickBtn label="Crushed Rock (40°)" onClick={() => setPhiPlatform("40")} active={phiPlatform === "40"} />
@@ -448,6 +464,44 @@ export default function Calculator() {
           </Button>
 
           {/* Results */}
+          {refusal && (
+            <div id="results-section" className="space-y-4">
+              <Separator />
+              <Card className="border-l-4 border-l-destructive">
+                <CardContent className="pt-6">
+                  <div className="flex items-start gap-3">
+                    <XCircle className="w-8 h-8 text-destructive flex-shrink-0" />
+                    <div>
+                      <h3 className="font-heading text-xl font-bold mb-1">No thickness given</h3>
+                      <p className="text-muted-foreground">
+                        These inputs are outside what this calculator will put a thickness against.
+                        This platform needs an engineer's assessment.
+                      </p>
+                    </div>
+                  </div>
+                  <ul className="mt-4 space-y-2 text-sm" data-testid="refusal-reasons">
+                    {refusal.map((r) => (
+                      <li key={r.code + r.message} className="flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-warning flex-shrink-0 mt-0.5" />
+                        <span>{r.message}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {contact && (
+                    <p className="mt-4 text-sm text-muted-foreground">
+                      To have this platform designed, contact {contact.designer} at{" "}
+                      <a className="underline" href={`mailto:${contact.email}`}>{contact.email}</a> or {contact.phone}.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+              <Button variant="outline" size="lg" onClick={handleReset} className="w-full h-14">
+                <RotateCcw className="w-5 h-5 mr-2" />
+                New Calculation
+              </Button>
+            </div>
+          )}
+
           {result && (
             <div id="results-section" className="space-y-4">
               <Separator />
@@ -455,12 +509,11 @@ export default function Calculator() {
               {/* Draft watermark notice */}
               <div className="rounded-lg border-2 border-dashed border-warning/60 bg-warning/10 px-4 py-3 text-center">
                 <p className="font-heading font-bold text-sm tracking-widest text-warning uppercase">
-                  Draft — Not for Construction
+                  Preliminary — Not for Construction
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  On-screen results are for review only. The official design record — PDF drawings,
-                  calculations, risk assessment and signed check certificate — is emailed to you when
-                  you purchase the Official Design Pack below.
+                  This is an automated calculation. It has not been checked by an engineer and is
+                  not a design. Do not build or accept plant onto a platform on the strength of it.
                 </p>
               </div>
 
@@ -485,7 +538,7 @@ export default function Calculator() {
 
                   {result.designThicknessMm > 0 && (
                     <div className="mt-6 p-6 rounded-xl bg-muted/50 text-center">
-                      <p className="text-sm text-muted-foreground uppercase tracking-wider font-medium">Design Thickness</p>
+                      <p className="text-sm text-muted-foreground uppercase tracking-wider font-medium">Calculated Thickness — Preliminary</p>
                       <p className="font-heading text-5xl sm:text-6xl font-bold text-primary mt-2">
                         {result.designThicknessMm}
                         <span className="text-2xl ml-1">mm</span>
@@ -560,18 +613,41 @@ export default function Calculator() {
                 )}
               </Card>
 
-              {/* Purchase Section — Get Your Certificate */}
+              {/* Engineering review: how to get this design checked while online purchase is closed */}
+              {!checkoutOpen && (
+                <Card className="border-2 border-primary/40">
+                  <CardContent className="pt-6 text-center" data-testid="review-request">
+                    <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
+                      <FileCheck className="w-8 h-8 text-primary" />
+                    </div>
+                    <h3 className="font-heading text-xl font-bold">Have this design reviewed</h3>
+                    <p className="text-muted-foreground mt-1 max-w-md mx-auto">
+                      A design pack — drawings, calculations and working platform risk assessment — is
+                      issued only after an engineer has checked and approved the design.
+                    </p>
+                    {contact && (
+                      <p className="mt-3 text-sm">
+                        Contact {contact.designer}:{" "}
+                        <a className="underline" href={`mailto:${contact.email}`}>{contact.email}</a> · {contact.phone}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Purchase Section */}
+              {checkoutOpen && (
               <Card className="border-2 border-primary bg-gradient-to-br from-primary/5 to-primary/10">
                 <CardContent className="pt-6">
                   <div className="text-center mb-6">
                     <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
                       <FileCheck className="w-8 h-8 text-primary" />
                     </div>
-                    <h3 className="font-heading text-xl font-bold">Get the Official Design Pack</h3>
+                    <h3 className="font-heading text-xl font-bold">Request an engineer-reviewed design pack</h3>
                     <p className="text-muted-foreground mt-1 max-w-md mx-auto">
-                      Emailed to you as a PDF: design drawings (cross-section &amp; plan), full BRE470
-                      calculations, working platform risk assessment, and check certificate signed by
-                      David Miller — Temporary Works Designer.
+                      Design drawings (cross-section &amp; plan), BRE470 calculations and working platform
+                      risk assessment. Payment submits this design for engineering review. The pack is
+                      issued only once an engineer has checked and approved it; payment alone does not issue it.
                     </p>
                     <div className="mt-3 space-y-1">
                       {appliedPromo?.discountedDesignPrice != null ? (
@@ -649,12 +725,12 @@ export default function Calculator() {
                       ) : appliedPromo?.discountedDesignPrice != null ? (
                         <>
                           <ShoppingCart className="w-5 h-5" />
-                          Buy Design Pack — £{(appliedPromo.discountedDesignPrice / 100).toFixed(2)}
+                          Pay and submit for review — £{(appliedPromo.discountedDesignPrice / 100).toFixed(2)}
                         </>
                       ) : (
                         <>
                           <ShoppingCart className="w-5 h-5" />
-                          Buy Design Pack — £299.99
+                          Pay and submit for review — £299.99
                         </>
                       )}
                     </Button>
@@ -667,13 +743,14 @@ export default function Calculator() {
 
                     <div className="text-center">
                       <p className="text-xs text-muted-foreground">
-                        Secure payment via Stripe (card, Apple/Google Pay or PayPal). Your PDF pack is
-                        emailed to your checkout address; you can also view and download it from My Designs.
+                        Secure payment via Stripe (card, Apple/Google Pay or PayPal). You can follow the
+                        review status from My Designs.
                       </p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
+              )}
 
               {/* Reset */}
               <Button variant="outline" size="lg" onClick={handleReset} className="w-full h-14">

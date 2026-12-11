@@ -10,11 +10,8 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { getLoginUrl } from "@/const";
 import {
-  HardHat, ArrowLeft, FileCheck, Calculator, BookOpen,
-  Loader2, FileText, Clock, CheckCircle2, Download, Mail
+  HardHat, ArrowLeft, FileCheck, Calculator, BookOpen, Loader2, FileText, Clock
 } from "lucide-react";
-import { downloadBase64Pdf } from "@/lib/utils";
-import { toast } from "sonner";
 
 export default function Account() {
   const { user, isAuthenticated, loading: authLoading, logout } = useAuth();
@@ -164,27 +161,21 @@ interface DesignCardDesign {
   clientName: string | null;
   paymentStatus: string;
   certificateIssued: boolean;
+  issueState: "awaiting_payment" | "awaiting_review" | "legacy_unverified" | "issued";
   createdAt: Date;
 }
 
 function DesignCard({ design }: { design: DesignCardDesign }) {
   const isPaid = design.paymentStatus === "completed";
-
-  const downloadPack = trpc.design.downloadPack.useMutation({
-    onSuccess: data => {
-      downloadBase64Pdf(data.base64, data.filename);
-      toast.success("Design pack downloaded");
-    },
-    onError: err => toast.error(err.message || "Failed to generate PDF pack"),
-  });
-
-  const resendPack = trpc.design.resendPack.useMutation({
-    onSuccess: data => {
-      if (data.sent) toast.success(`Design pack emailed to ${data.email}`);
-      else toast.info("Email delivery is unavailable right now — we've been notified and will send it manually.");
-    },
-    onError: err => toast.error(err.message || "Failed to resend design pack"),
-  });
+  // Paid is not issued. The only thing offered for a paid design is its status.
+  const statusLabel =
+    design.issueState === "legacy_unverified"
+      ? "Under review — not confirmed"
+      : design.issueState === "awaiting_review"
+        ? "Paid — awaiting engineering review"
+        : design.issueState === "issued"
+          ? "Issued"
+          : "Awaiting payment";
 
   const dateStr = new Date(design.createdAt).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -193,24 +184,19 @@ function DesignCard({ design }: { design: DesignCardDesign }) {
   });
 
   return (
-    <Card className={`${isPaid ? "border-success/30" : "border-warning/30"}`}>
+    <Card className="border-warning/30">
       <CardContent className="pt-4 pb-4">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-              isPaid ? "bg-success/10" : "bg-warning/10"
-            }`}>
-              {isPaid ? (
-                <CheckCircle2 className="w-5 h-5 text-success" />
-              ) : (
-                <Clock className="w-5 h-5 text-warning" />
-              )}
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-warning/10">
+              <Clock className="w-5 h-5 text-warning" />
             </div>
             <div className="min-w-0">
               <p className="font-heading font-semibold text-sm truncate">
                 {design.projectName || "Untitled Project"}
               </p>
               <p className="font-mono text-xs text-primary mt-0.5">{design.certificateRef}</p>
+              <p className="text-xs font-medium mt-1" data-testid="design-status-label">{statusLabel}</p>
               <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                 <span>{dateStr}</span>
                 {design.siteLocation && (
@@ -228,29 +214,9 @@ function DesignCard({ design }: { design: DesignCardDesign }) {
               <Link href={`/certificate/${design.id}`}>
                 <Button variant="outline" size="sm" className="gap-1 w-full">
                   <FileCheck className="w-4 h-4" />
-                  View
+                  Status
                 </Button>
               </Link>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1"
-                disabled={downloadPack.isPending}
-                onClick={() => downloadPack.mutate({ designId: design.id })}
-              >
-                {downloadPack.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                PDF
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1"
-                disabled={resendPack.isPending}
-                onClick={() => resendPack.mutate({ designId: design.id })}
-              >
-                {resendPack.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-                Email
-              </Button>
             </div>
           )}
         </div>

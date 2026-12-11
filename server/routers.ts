@@ -8,6 +8,9 @@ import { PRODUCT, CPD_PRODUCT, CERTIFICATE, formatPrice } from "./products";
 import Stripe from "stripe";
 import { z } from "zod";
 import { validateAndCalculate } from "./validation";
+import { TRPCError } from "@trpc/server";
+import { isPaidDesignCheckoutOpen, PAID_DESIGN_CHECKOUT_CLOSED_MESSAGE } from "./issuance-hold";
+import { issueStateOf } from "./issue-state";
 
 const getStripe = () => {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -38,6 +41,8 @@ export const appRouter = router({
       priceGBP: PRODUCT.priceGBP,
       priceFormatted: formatPrice(PRODUCT.priceGBP),
       certificate: CERTIFICATE,
+      // The client hides the purchase form when this is false.
+      checkoutOpen: isPaidDesignCheckoutOpen(),
     })),
 
     /** Create a Stripe checkout session for a design purchase */
@@ -52,6 +57,11 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         const validated = validateAndCalculate(input.calculationInputs);
+        // Checked after validation so a refused design is always reported as
+        // refused, whether or not checkout happens to be open.
+        if (!isPaidDesignCheckoutOpen()) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: PAID_DESIGN_CHECKOUT_CLOSED_MESSAGE });
+        }
         const stripe = getStripe();
         const origin = ctx.req.headers.origin || ctx.req.headers.referer || "http://localhost:3000";
 
@@ -133,6 +143,7 @@ export const appRouter = router({
         clientName: d.clientName,
         paymentStatus: d.paymentStatus,
         certificateIssued: d.certificateIssued,
+        issueState: issueStateOf(d),
         createdAt: d.createdAt,
       }));
     }),
@@ -147,6 +158,8 @@ export const appRouter = router({
         return {
           ...design,
           certificate: CERTIFICATE,
+          // The client must not present anything as a certificate unless this is "issued".
+          issueState: issueStateOf(design),
         };
       }),
 
@@ -155,51 +168,6 @@ export const appRouter = router({
       const count = await countUserDesigns(ctx.user.id);
       return { count };
     }),
-
-    /** Download the official PDF pack for a paid design (base64) */
-    downloadPack: protectedProcedure
-      .input(z.object({ designId: z.number() }))
-      .mutation(async ({ ctx, input }) => {
-        const design = await getDesignById(input.designId, ctx.user.id);
-        if (!design) throw new Error("Design not found");
-        if (design.paymentStatus !== "completed") throw new Error("Payment not completed");
-
-        const { generateDesignPackPdf } = await import("./pdf");
-        const pdf = await generateDesignPackPdf(design);
-        return {
-          filename: `${design.certificateRef}-Design-Pack.pdf`,
-          base64: pdf.toString("base64"),
-        };
-      }),
-
-    /** Re-send the official PDF pack email for a paid design */
-    resendPack: protectedProcedure
-      .input(z.object({ designId: z.number() }))
-      .mutation(async ({ ctx, input }) => {
-        const design = await getDesignById(input.designId, ctx.user.id);
-        if (!design) throw new Error("Design not found");
-        if (design.paymentStatus !== "completed") throw new Error("Payment not completed");
-
-        const to = design.customerEmail || ctx.user.email || "";
-        if (!to) throw new Error("No email address on record for this design");
-
-        const { generateDesignPackPdf } = await import("./pdf");
-        const { sendDesignPackEmail } = await import("./email");
-        const { updateDesignPackDelivery } = await import("./db");
-
-        const pdf = await generateDesignPackPdf(design);
-        const outcome = await sendDesignPackEmail(to, design, pdf);
-        await updateDesignPackDelivery(design.id, outcome.sent ? "sent" : "manual", outcome.error);
-
-        if (!outcome.sent) {
-          await notifyOwner({
-            title: `Design pack resend NEEDS MANUAL SENDING — ${design.certificateRef}`,
-            content: `Customer requested a resend to ${to} but automatic email is unavailable (${outcome.error}). Send manually from the admin panel (design #${design.id}).`,
-          }).catch(() => {});
-        }
-
-        return { sent: outcome.sent, email: to };
-      }),
   }),
 
   // CPD presentation requests (now paid at £19.99)

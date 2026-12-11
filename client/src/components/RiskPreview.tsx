@@ -1,7 +1,7 @@
 /**
  * RiskPreview - on-screen draft preview of the working platform risk assessment.
- * The full formatted risk assessment is part of the paid Official Design Pack
- * (emailed as a PDF); this preview shows what the pack covers.
+ * Hazards are generated from the calculation inputs alone, with no knowledge
+ * of the site. They are prompts for the site's own risk assessment.
  */
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,8 +40,8 @@ export default function RiskPreview({ inputs, result }: RiskPreviewProps) {
           {open ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
         </button>
         <p className="text-xs text-muted-foreground mt-1">
-          {ra.items.length} site-specific hazards identified. The full formatted risk assessment is
-          included in the Official Design Pack PDF.
+          {ra.items.length} generic hazards generated from the inputs above. A starting list for the
+          site's own risk assessment, not a substitute for it.
         </p>
       </CardHeader>
       {open && (
