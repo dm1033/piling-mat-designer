@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { generateRiskAssessment, riskBand, riskRating } from "../shared/risk-assessment";
-import { generateDesignPackPdf } from "./pdf";
+import { generateDesignPackPdf, signoffRecord, type PackSource } from "./pdf";
 import type { Design } from "../drizzle/schema";
 
 const cohesiveInputs = {
@@ -141,20 +141,42 @@ describe("Risk assessment generator", () => {
   });
 });
 
+/** A fully signed, synthetic pack source: everything the renderer would need. */
+function makeSource(overrides: Partial<Design> = {}): PackSource {
+  const design = makeDesign(overrides);
+  const signer = (role: "designer" | "checker" | "approver", signerName: string) => ({
+    role,
+    signerName,
+    competenceBasis: "Synthetic test signer, not a real qualification",
+    organisation: "Synthetic Engineering Ltd",
+    checkCategory: 1,
+    signedAt: "2026-12-01T09:30:00.000Z",
+  });
+  return {
+    design,
+    revisionNo: 1,
+    inputs: design.calculationInputs,
+    result: design.calculationResult,
+    inputHash: "a".repeat(64),
+    resultHash: "b".repeat(64),
+    engineVersion: "synthetic",
+    signoffs: [signer("designer", "Dee Designer"), signer("checker", "Chi Checker"), signer("approver", "Abe Approver")],
+    issuedAt: "2026-12-01T10:00:00.000Z",
+  };
+}
+
 describe("Official design pack issuance hold", () => {
-  // These replace the PR #12 tests that asserted a PDF was produced. Those
-  // tests fed the renderer the hand-typed result at the top of this file
-  // (450 mm, never computed by the engine) and a certificate came out. The
-  // renderer certified whatever it was handed, so it must stay shut until
-  // issuance is bound to a checked and approved revision.
-  it("refuses to render an official pack, even for a paid design", async () => {
-    await expect(generateDesignPackPdf(makeDesign())).rejects.toThrow(
+  // The renderer is shut by the release interlock. It stays shut even when it
+  // is handed everything a genuine issue would have: a paid design, and a
+  // revision signed by a designer, a checker and an approver.
+  it("refuses to render an official pack, even for a paid and fully signed design", async () => {
+    await expect(generateDesignPackPdf(makeSource())).rejects.toThrow(
       /disabled pending verified engineering checking and approval/
     );
   });
 
   it("is not unlocked by the legacy certificateIssued flag", async () => {
-    const legacy = makeDesign({
+    const legacy = makeSource({
       paymentStatus: "completed",
       certificateIssued: true,
       certificateIssuedAt: new Date("2026-08-01"),
@@ -168,10 +190,51 @@ describe("Official design pack issuance hold", () => {
     try {
       for (const name of ["CERTIFICATE_APPROVED", "ISSUANCE_ENABLED", "ALLOW_ISSUANCE", "NODE_ENV"]) {
         process.env[name] = name === "NODE_ENV" ? "test" : "true";
-        await expect(generateDesignPackPdf(makeDesign())).rejects.toThrow(/disabled pending/);
+        await expect(generateDesignPackPdf(makeSource())).rejects.toThrow(/disabled pending/);
       }
     } finally {
       process.env = saved;
     }
+  });
+
+  it("the interlock is the first thing the renderer and the issue function do", async () => {
+    const { readFileSync } = await import("node:fs");
+    const body = (file: string, fn: string) => {
+      const src = readFileSync(file, "utf8");
+      const start = src.indexOf(fn);
+      return src.slice(src.indexOf("{\n", src.indexOf(")", start)) + 2).trimStart();
+    };
+    expect(body("server/pdf.ts", "export async function generateDesignPackPdf(")).toMatch(/^holdIssuance\(\);/);
+    expect(body("server/assurance/issuance.ts", "export async function issueRevision(")).toMatch(/^\/\/[^\n]*\n\s*releaseInterlock\(\);/);
+    const hold = readFileSync("server/issuance-hold.ts", "utf8");
+    // No condition of any kind on the throw.
+    expect(hold).toMatch(/export function assertOfficialIssuanceDisabled\(\): never \{\n  throw new Error\(/);
+  });
+});
+
+describe("who the pack says signed it", () => {
+  it("names the people on the sign-off records, in their roles", () => {
+    const record = signoffRecord(makeSource());
+    expect(record.map(r => [r.label, r.name])).toEqual([
+      ["Designed by", "Dee Designer"],
+      ["Checked by", "Chi Checker"],
+      ["Approved by", "Abe Approver"],
+    ]);
+    expect(record[0].signedAt).toBe("2026-12-01 09:30 UTC");
+    expect(record[0].detail).toContain("Synthetic Engineering Ltd");
+  });
+
+  it.each(["designer", "checker", "approver"] as const)("cannot be produced without the %s", role => {
+    const source = makeSource();
+    source.signoffs = source.signoffs.filter(s => s.role !== role);
+    expect(() => signoffRecord(source)).toThrow(new RegExp(`without a ${role} sign-off`));
+  });
+
+  it("the renderer has no fixed signatory, signature or certification statement", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("server/pdf.ts", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(src).not.toMatch(/CERTIFICATE\.designer|CERTIFICATE\.title/);
+    expect(src).not.toMatch(/I certify/i);
+    expect(src).not.toMatch(/calculationInputs|calculationResult|certificateIssued/);
   });
 });

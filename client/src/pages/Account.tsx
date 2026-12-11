@@ -161,7 +161,7 @@ interface DesignCardDesign {
   clientName: string | null;
   paymentStatus: string;
   certificateIssued: boolean;
-  issueState: "awaiting_payment" | "awaiting_review" | "legacy_unverified" | "issued";
+  issueState: "awaiting_payment" | "awaiting_review" | "legacy_unverified" | "payment_reversed" | "issued";
   createdAt: Date;
 }
 
@@ -175,7 +175,9 @@ function DesignCard({ design }: { design: DesignCardDesign }) {
         ? "Paid — awaiting engineering review"
         : design.issueState === "issued"
           ? "Issued"
-          : "Awaiting payment";
+          : design.issueState === "payment_reversed"
+            ? "Payment refunded or disputed — not issued"
+            : "Awaiting payment";
 
   const dateStr = new Date(design.createdAt).toLocaleDateString("en-GB", {
     day: "numeric",

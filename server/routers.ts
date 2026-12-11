@@ -11,6 +11,10 @@ import { validateAndCalculate } from "./validation";
 import { TRPCError } from "@trpc/server";
 import { isPaidDesignCheckoutOpen, PAID_DESIGN_CHECKOUT_CLOSED_MESSAGE } from "./issuance-hold";
 import { issueStateOf } from "./issue-state";
+import { engineeringRouter } from "./assurance/router";
+import { optionalDb, requireDb } from "./assurance/db";
+import { createRevision } from "./assurance/revisions";
+import { currentIssuedDocument, downloadIssuedDocument } from "./assurance/issuance";
 
 const getStripe = () => {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -78,6 +82,16 @@ export const appRouter = router({
           clientName: input.clientName || undefined,
           calculationInputs: validated.inputs,
           calculationResult: validated.result,
+        });
+
+        // Revision 1: the customer's submission as the server validated and
+        // calculated it, written once. Engineering sign-off is made against
+        // revisions, never against the design row.
+        await createRevision(await requireDb(), ctx.user, {
+          designId,
+          rawInputs: validated.inputs,
+          reason: "Submitted by customer",
+          requireDesignerGrant: false,
         });
 
         // Create Stripe checkout session — card + PayPal
@@ -154,13 +168,30 @@ export const appRouter = router({
       .query(async ({ ctx, input }) => {
         const design = await getDesignById(input.designId, ctx.user.id);
         if (!design) throw new Error("Design not found");
-        if (design.paymentStatus !== "completed") throw new Error("Payment not completed");
+        if (design.paymentStatus === "pending") throw new Error("Payment not completed");
+        // With no database there is no stored document to find, and the state
+        // falls back to "not issued".
+        const db = await optionalDb();
+        const document = db ? await currentIssuedDocument(db, design.id) : undefined;
         return {
           ...design,
           certificate: CERTIFICATE,
           // The client must not present anything as a certificate unless this is "issued".
-          issueState: issueStateOf(design),
+          issueState: issueStateOf(design, Boolean(document)),
+          issuedDocument: document ? { sha256: document.sha256, issuedAt: document.issuedAt, byteLength: document.byteLength } : null,
         };
+      }),
+
+    /**
+     * The document issued for the current revision, exactly as stored. There
+     * is nothing to download while issuance is held, and nothing is ever
+     * rendered here.
+     */
+    download: protectedProcedure
+      .input(z.object({ designId: z.number().int() }))
+      .mutation(async ({ ctx, input }) => {
+        const doc = await downloadIssuedDocument(await requireDb(), ctx.user, input);
+        return { filename: `design-pack-${input.designId}.pdf`, sha256: doc.sha256, issuedAt: doc.issuedAt, pdfBase64: doc.bytes.toString("base64") };
       }),
 
     /** Count total paid designs for the current user */
@@ -333,6 +364,9 @@ export const appRouter = router({
         } as const;
       }),
   }),
+
+  // Engineering sign-off: grants, revisions, sign-offs, audit, legacy report
+  engineering: engineeringRouter,
 
   // Admin panel procedures (role === 'admin' only)
   admin: router({

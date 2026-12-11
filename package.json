@@ -10,6 +10,7 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:db": "REQUIRE_TEST_DB=1 vitest run server/assurance",
     "db:push": "drizzle-kit generate && drizzle-kit migrate"
   },
   "dependencies": {

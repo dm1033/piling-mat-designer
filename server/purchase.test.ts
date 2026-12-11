@@ -53,6 +53,16 @@ vi.mock("./issuance-hold", async importOriginal => {
   return { ...actual, isPaidDesignCheckoutOpen: () => gate.open };
 });
 
+// Revisions are written to a real database, which these tests do not have.
+// What checkout asks to be recorded is asserted here; that it is recorded
+// correctly is tested against a database in assurance/assurance.db.test.ts.
+const createRevision = vi.hoisted(() => vi.fn().mockResolvedValue({ id: 1, revisionNo: 1 }));
+vi.mock("./assurance/revisions", () => ({ createRevision, getRevisions: vi.fn(), signRevision: vi.fn() }));
+vi.mock("./assurance/db", () => ({
+  requireDb: vi.fn().mockResolvedValue({}),
+  optionalDb: vi.fn().mockResolvedValue(undefined),
+}));
+
 const stripeSessionCreate = vi.hoisted(() => vi.fn());
 
 // Mock Stripe
@@ -228,6 +238,24 @@ describe("design.createCheckout (protected)", () => {
     expect(stored.calculationResult.designThicknessMm).toBe(expected.designThicknessMm);
     expect(stored.calculationResult.designThicknessMm).not.toBe(100);
     expect(stored.calculationResult.steps.length).toBeGreaterThan(0);
+  });
+
+  it("records the submission as revision 1, from the server's validated inputs", async () => {
+    const caller = appRouter.createCaller(createAuthContext());
+    createRevision.mockClear();
+    await caller.design.createCheckout({
+      projectName: "Revision one",
+      calculationInputs: { ...validInputs, somethingExtra: "ignored" },
+      calculationResult: { designThicknessMm: 100 },
+    });
+
+    expect(createRevision).toHaveBeenCalledTimes(1);
+    const [, actor, input] = createRevision.mock.calls[0];
+    expect(actor.id).toBe(1);
+    expect(input).toMatchObject({ designId: 1, reason: "Submitted by customer", requireDesignerGrant: false });
+    expect(input.rawInputs).toMatchObject(validInputs);
+    expect(input.rawInputs).not.toHaveProperty("somethingExtra");
+    expect(input).not.toHaveProperty("calculationResult");
   });
 
   it("rejects incomplete inputs instead of accepting whatever was posted", async () => {

@@ -36,6 +36,20 @@ export default function Certificate() {
     { enabled: isAuthenticated && designId > 0 }
   );
 
+  // Serves the stored bytes of an issued document. The server refuses if the
+  // bytes no longer match the hash recorded when they were issued.
+  const download = trpc.design.download.useMutation({
+    onSuccess: file => {
+      const bytes = Uint8Array.from(atob(file.pdfBase64), c => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+  });
+
   if (authLoading || designQuery.isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -63,6 +77,31 @@ export default function Certificate() {
   const design = designQuery.data;
   const contact = design.certificate;
   const legacy = design.issueState === "legacy_unverified";
+  const reversed = design.issueState === "payment_reversed";
+  // Only true when a document is stored for the current revision of this
+  // design. Nothing can be stored while issuance is held.
+  const issued = design.issueState === "issued" && design.issuedDocument;
+  const heading = issued
+    ? "Design pack issued"
+    : reversed
+      ? "Payment refunded or disputed"
+      : legacy
+        ? "Record under review"
+        : "Awaiting engineering review";
+  const explanation = issued
+    ? "This design has been signed by a designer, a checker and an approver, and the design pack below is the document they issued."
+    : reversed
+      ? "The payment for this design was refunded or is in dispute. Nothing is issued for it and anything previously received should not be relied on. Please contact us."
+      : legacy
+        ? "This record was produced automatically when the design was bought. It is being reviewed by an engineer and should not be relied on until that review is confirmed."
+        : "Payment has been received. No design pack has been issued. A pack is issued only after an engineer has checked and approved the design.";
+  const statusText = issued
+    ? "Issued"
+    : reversed
+      ? "Payment reversed — not issued"
+      : legacy
+        ? "Under review — not confirmed"
+        : "Paid — awaiting review — not issued";
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -85,12 +124,10 @@ export default function Certificate() {
 
             <div className="text-center">
               <h1 className="font-heading text-2xl font-bold">
-                {legacy ? "Record under review" : "Awaiting engineering review"}
+                {heading}
               </h1>
               <p className="text-muted-foreground mt-2">
-                {legacy
-                  ? "This record was produced automatically when the design was bought. It is being reviewed by an engineer and should not be relied on until that review is confirmed."
-                  : "Payment has been received. No design pack has been issued. A pack is issued only after an engineer has checked and approved the design."}
+                {explanation}
               </p>
             </div>
 
@@ -106,13 +143,24 @@ export default function Certificate() {
               <div className="flex justify-between gap-4">
                 <span className="text-muted-foreground">Status</span>
                 <span className="font-medium text-right">
-                  {legacy ? "Under review — not confirmed" : "Paid — awaiting review — not issued"}
+                  {statusText}
                 </span>
               </div>
             </div>
 
+            {issued && design.issuedDocument && (
+              <div className="space-y-2 text-center" data-testid="issued-document">
+                <Button onClick={() => download.mutate({ designId: design.id })} disabled={download.isPending}>
+                  {download.isPending ? "Preparing…" : "Download design pack (PDF)"}
+                </Button>
+                <p className="font-mono text-[10px] break-all text-muted-foreground">
+                  SHA-256 {design.issuedDocument.sha256}
+                </p>
+              </div>
+            )}
+
             <p className="text-sm text-muted-foreground text-center">
-              Do not build or accept plant onto a platform on the strength of an unreviewed calculation.
+              {issued ? "" : "Do not build or accept plant onto a platform on the strength of an unreviewed calculation. "}
               Questions: {contact.designer},{" "}
               <a className="underline" href={`mailto:${contact.email}`}>{contact.email}</a>, {contact.phone}.
             </p>

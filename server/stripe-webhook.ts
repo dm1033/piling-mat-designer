@@ -1,12 +1,14 @@
 /**
- * Stripe Webhook Handler — Handles both design (£299.99) and CPD (£19.99) purchases
- * Payment methods: Card (inc. Google Pay / Apple Pay) + PayPal
+ * Stripe webhook: verifies that a request is from Stripe, then hands the
+ * event to processStripeEvent (server/assurance/payments.ts), which decides
+ * what it may change. Payment never issues anything.
  */
 import type { Express } from "express";
 import express from "express";
 import Stripe from "stripe";
-import { markDesignPaid, updateUserStripeCustomerId, markCpdPaid } from "./db";
 import { notifyOwner } from "./_core/notification";
+import { requireDb } from "./assurance/db";
+import { processStripeEvent, type ProcessedEvent } from "./assurance/payments";
 
 export function registerStripeWebhook(app: Express) {
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
@@ -45,74 +47,20 @@ export function registerStripeWebhook(app: Express) {
 
       console.log(`[Stripe Webhook] Received event: ${event.type} (${event.id})`);
 
+      // Everything the event may change, and the ledger row that records it,
+      // is one transaction in processStripeEvent. A failure here answers 500
+      // so that Stripe delivers the event again; a repeat delivery of an
+      // event already recorded changes nothing.
+      let processed: ProcessedEvent;
       try {
-        switch (event.type) {
-          case "checkout.session.async_payment_succeeded":
-          case "checkout.session.completed": {
-            const session = event.data.object as Stripe.Checkout.Session;
-            if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") break;
-            const purchaseType = session.metadata?.purchase_type;
-            if (purchaseType !== "design" && purchaseType !== "cpd") break;
-            const paymentIntentId = typeof session.payment_intent === "string"
-              ? session.payment_intent
-              : (session.payment_intent as any)?.id || `session_${session.id}`;
-
-            if (purchaseType === "cpd") {
-              // ─── CPD Purchase (£19.99) ───
-              await markCpdPaid(session.id, paymentIntentId);
-
-              const contactName = session.metadata?.contact_name || "Unknown";
-              const companyName = session.metadata?.company_name || "Unknown";
-              const email = session.metadata?.customer_email || "Unknown";
-
-              await notifyOwner({
-                title: `CPD Payment Received — ${companyName}`,
-                content: `${contactName} (${email}) from ${companyName} has paid £19.99 for a BRE470 CPD presentation.\n\nPayment method: ${session.payment_method_types?.join(", ") || "unknown"}\nSession: ${session.id}\n\nPlease review and schedule the presentation in the admin panel.`,
-              });
-
-              console.log(`[Stripe Webhook] CPD payment completed for session ${session.id} — ${companyName}`);
-            } else {
-              // ─── Design Purchase (£299.99) — default ───
-              const customerEmail =
-                session.customer_details?.email ||
-                session.customer_email ||
-                session.metadata?.customer_email ||
-                "";
-              await markDesignPaid(session.id, paymentIntentId, customerEmail);
-
-              // Update user's Stripe customer ID if available
-              const userId = session.metadata?.user_id;
-              const customerId = typeof session.customer === "string"
-                ? session.customer
-                : (session.customer as any)?.id;
-
-              if (userId && customerId) {
-                await updateUserStripeCustomerId(parseInt(userId, 10), customerId);
-              }
-
-              console.log(`[Stripe Webhook] Design paid for session ${session.id} — awaiting engineering review`);
-
-              // Generate the official PDF pack (certificate, calcs, drawings,
-              // risk assessment) and email it to the customer.
-              // Engineering review must be completed before any official pack is generated.
-              await notifyOwner({title: "Paid design awaiting engineering review", content: `Session: ${session.id}`}).catch(() => {});
-            }
-            break;
-          }
-
-          case "payment_intent.succeeded": {
-            const pi = event.data.object as Stripe.PaymentIntent;
-            console.log(`[Stripe Webhook] Payment succeeded: ${pi.id}, amount: ${pi.amount}`);
-            break;
-          }
-
-          default:
-            console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
-        }
+        processed = await processStripeEvent(await requireDb(), event);
       } catch (err) {
         console.error("[Stripe Webhook] Error processing event:", err);
         return res.status(500).json({ error: "Webhook processing failed" });
       }
+
+      console.log(`[Stripe Webhook] ${event.id}: ${processed.outcome} — ${processed.detail}`);
+      if (processed.notify) await notifyOwner(processed.notify).catch(() => {});
 
       res.json({ received: true });
     }

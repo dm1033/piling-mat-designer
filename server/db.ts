@@ -149,18 +149,9 @@ export async function createDesign(data: {
   return (result as any)[0].insertId;
 }
 
-/** Mark a design as paid and issue the certificate */
-export async function markDesignPaid(stripeSessionId: string, paymentIntentId: string, customerEmail?: string): Promise<void> {
-  const db = await getDb();
-  if (!db) return;
-
-  await db.update(designs).set({
-    paymentStatus: "completed",
-    stripePaymentIntentId: paymentIntentId,
-    // Payment is not engineering approval. Preserve existing issue history.
-    ...(customerEmail ? { customerEmail } : {}),
-  }).where(eq(designs.stripeSessionId, stripeSessionId));
-}
+// Nothing in this file marks a design or a CPD booking as paid. That is done
+// only in server/assurance/payments.ts, inside the transaction that checks
+// the payment against the record and writes the ledger and audit entries.
 
 /** Get a design by its Stripe checkout session ID */
 export async function getDesignBySessionId(stripeSessionId: string) {
@@ -174,22 +165,6 @@ export async function getDesignBySessionId(stripeSessionId: string) {
     .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
-}
-
-/** Record the outcome of emailing the official PDF pack for a design */
-export async function updateDesignPackDelivery(
-  designId: number,
-  status: "pending" | "sent" | "failed" | "manual",
-  error?: string
-): Promise<void> {
-  const db = await getDb();
-  if (!db) return;
-
-  await db.update(designs).set({
-    packEmailStatus: status,
-    packEmailedAt: status === "sent" ? new Date() : null,
-    packEmailError: error || null,
-  }).where(eq(designs.id, designId));
 }
 
 /** Get all designs for a user */
@@ -386,18 +361,6 @@ export async function updateCpdStripeSession(cpdId: number, stripeSessionId: str
   if (!db) return;
 
   await db.update(cpdRequests).set({ stripeSessionId }).where(eq(cpdRequests.id, cpdId));
-}
-
-/** Mark a CPD request as paid via Stripe webhook */
-export async function markCpdPaid(stripeSessionId: string, paymentIntentId: string): Promise<void> {
-  const db = await getDb();
-  if (!db) return;
-
-  await db.update(cpdRequests).set({
-    paymentStatus: "completed",
-    stripePaymentIntentId: paymentIntentId,
-    status: "new", // keep status as new — admin still needs to action it
-  }).where(eq(cpdRequests.stripeSessionId, stripeSessionId));
 }
 
 /** Get a CPD request by ID */

@@ -4,8 +4,11 @@
  * These start a real Express app with the real route registered and post to
  * it over HTTP. Signatures are produced with Stripe's own signing code, so a
  * request is accepted or rejected for the reason it would be in production.
- * Only the database, the owner notification, the PDF renderer and the mailer
- * are replaced, so that the tests can assert what the handler asked of them.
+ *
+ * This file is about the door: what gets through to event processing and what
+ * the route answers. What a genuine event may then change (payment binding,
+ * the ledger, replays, refunds, disputes) is tested against a real database
+ * in assurance/assurance.db.test.ts, including through this same route.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
@@ -13,18 +16,13 @@ import Stripe from "stripe";
 import type { AddressInfo } from "net";
 import type { Server } from "http";
 
-const db = vi.hoisted(() => ({
-  markDesignPaid: vi.fn().mockResolvedValue(undefined),
-  markCpdPaid: vi.fn().mockResolvedValue(undefined),
-  updateUserStripeCustomerId: vi.fn().mockResolvedValue(undefined),
-  getDesignBySessionId: vi.fn().mockResolvedValue(undefined),
-  updateDesignPackDelivery: vi.fn().mockResolvedValue(undefined),
-}));
+const processStripeEvent = vi.hoisted(() => vi.fn());
 const notifyOwner = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 const generateDesignPackPdf = vi.hoisted(() => vi.fn());
 const sendDesignPackEmail = vi.hoisted(() => vi.fn());
 
-vi.mock("./db", () => db);
+vi.mock("./assurance/payments", () => ({ processStripeEvent }));
+vi.mock("./assurance/db", () => ({ requireDb: vi.fn().mockResolvedValue({}) }));
 vi.mock("./_core/notification", () => ({ notifyOwner }));
 vi.mock("./pdf", () => ({ generateDesignPackPdf }));
 vi.mock("./email", () => ({ sendDesignPackEmail, isEmailConfigured: () => true }));
@@ -85,8 +83,7 @@ async function post(url: string, payload: string, signature?: string) {
 }
 
 function expectNothingHappened() {
-  expect(db.markDesignPaid).not.toHaveBeenCalled();
-  expect(db.markCpdPaid).not.toHaveBeenCalled();
+  expect(processStripeEvent).not.toHaveBeenCalled();
   expect(notifyOwner).not.toHaveBeenCalled();
   expect(generateDesignPackPdf).not.toHaveBeenCalled();
   expect(sendDesignPackEmail).not.toHaveBeenCalled();
@@ -94,6 +91,7 @@ function expectNothingHappened() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  processStripeEvent.mockResolvedValue({ outcome: "ignored", detail: "stand-in" });
 });
 
 afterEach(async () => {
@@ -162,27 +160,71 @@ describe("requests that are not from Stripe", () => {
   });
 });
 
-describe("a genuine paid design checkout", () => {
-  it("records the payment against the session", async () => {
+describe("a genuine, correctly signed event", () => {
+  it("is handed to event processing exactly as Stripe sent it", async () => {
     const url = await start({ key: "sk_test_x", secret: SECRET });
     const body = eventBody("checkout.session.completed", session());
     const res = await post(url, body, sign(body));
     expect(res.status).toBe(200);
-    expect(db.markDesignPaid).toHaveBeenCalledTimes(1);
-    expect(db.markDesignPaid).toHaveBeenCalledWith("cs_live_a1b2c3", "pi_3abc", "buyer@example.com");
+    expect(processStripeEvent).toHaveBeenCalledTimes(1);
+    const event = processStripeEvent.mock.calls[0][1];
+    expect(event).toMatchObject({ id: "evt_1NqLive0001", type: "checkout.session.completed" });
+    expect(event.data.object).toMatchObject({ id: "cs_live_a1b2c3", amount_total: 29999 });
   });
 
-  it("generates no document and sends no email", async () => {
-    // The design exists and has an address to send to, so the pre-containment
-    // handler would have rendered a pack and emailed it at this point.
-    db.getDesignBySessionId.mockResolvedValue({
-      id: 42,
-      certificateRef: "BRE470-2026-00042",
-      customerEmail: "buyer@example.com",
-      projectName: "Plot 7",
-      amountPence: 29999,
-      paymentStatus: "completed",
-    });
+  it("passes on every event type; deciding what counts is not the route's job", async () => {
+    const url = await start({ key: "sk_test_x", secret: SECRET });
+    for (const [i, type] of ["checkout.session.async_payment_succeeded", "checkout.session.expired", "charge.refunded", "charge.dispute.created"].entries()) {
+      const body = eventBody(type, session(), `evt_1NqLive10${i}`);
+      expect((await post(url, body, sign(body))).status).toBe(200);
+    }
+    expect(processStripeEvent.mock.calls.map(c => c[1].type)).toEqual([
+      "checkout.session.async_payment_succeeded",
+      "checkout.session.expired",
+      "charge.refunded",
+      "charge.dispute.created",
+    ]);
+  });
+
+  it("tells the owner what processing says they should be told, and nothing otherwise", async () => {
+    const url = await start({ key: "sk_test_x", secret: SECRET });
+    const body = eventBody("checkout.session.completed", session());
+
+    await post(url, body, sign(body));
+    expect(notifyOwner).not.toHaveBeenCalled();
+
+    processStripeEvent.mockResolvedValue({ outcome: "applied", detail: "x", notify: { title: "Paid design awaiting engineering review", content: "c" } });
+    await post(url, body, sign(body));
+    expect(notifyOwner).toHaveBeenCalledTimes(1);
+    expect(notifyOwner.mock.calls[0][0].title).toMatch(/awaiting engineering review/i);
+  });
+
+  it("answers 200 to a repeat delivery, so Stripe stops resending it", async () => {
+    processStripeEvent.mockResolvedValue({ outcome: "duplicate", detail: "event already recorded" });
+    const url = await start({ key: "sk_test_x", secret: SECRET });
+    const body = eventBody("checkout.session.completed", session());
+    expect((await post(url, body, sign(body))).status).toBe(200);
+    expect(notifyOwner).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 if the event could not be recorded, so Stripe sends it again", async () => {
+    processStripeEvent.mockRejectedValue(new Error("database unavailable"));
+    const url = await start({ key: "sk_test_x", secret: SECRET });
+    const body = eventBody("checkout.session.completed", session());
+    expect((await post(url, body, sign(body))).status).toBe(500);
+    expect(notifyOwner).not.toHaveBeenCalled();
+  });
+
+  it("still answers 200 if telling the owner fails; the payment is already recorded", async () => {
+    processStripeEvent.mockResolvedValue({ outcome: "applied", detail: "x", notify: { title: "t", content: "c" } });
+    notifyOwner.mockRejectedValueOnce(new Error("notification service down"));
+    const url = await start({ key: "sk_test_x", secret: SECRET });
+    const body = eventBody("checkout.session.completed", session());
+    expect((await post(url, body, sign(body))).status).toBe(200);
+  });
+
+  it("never renders a document or sends an email, whatever processing returns", async () => {
+    processStripeEvent.mockResolvedValue({ outcome: "applied", detail: "x", notify: { title: "t", content: "c" } });
     generateDesignPackPdf.mockResolvedValue(Buffer.from("%PDF-1.4 stand-in"));
     sendDesignPackEmail.mockResolvedValue({ sent: true });
     const url = await start({ key: "sk_test_x", secret: SECRET });
@@ -190,71 +232,30 @@ describe("a genuine paid design checkout", () => {
     await post(url, body, sign(body));
     expect(generateDesignPackPdf).not.toHaveBeenCalled();
     expect(sendDesignPackEmail).not.toHaveBeenCalled();
-    expect(db.updateDesignPackDelivery).not.toHaveBeenCalled();
   });
 
-  it("tells the owner the design is awaiting engineering review", async () => {
-    const url = await start({ key: "sk_test_x", secret: SECRET });
-    const body = eventBody("checkout.session.completed", session());
-    await post(url, body, sign(body));
-    expect(notifyOwner).toHaveBeenCalledTimes(1);
-    expect(notifyOwner.mock.calls[0][0].title).toMatch(/awaiting engineering review/i);
-  });
-
-  it("accepts a delayed payment method once it has actually succeeded", async () => {
-    const url = await start({ key: "sk_test_x", secret: SECRET });
-    const body = eventBody("checkout.session.async_payment_succeeded", session());
-    expect((await post(url, body, sign(body))).status).toBe(200);
-    expect(db.markDesignPaid).toHaveBeenCalledTimes(1);
+  it("the route and the payment code do not import the PDF renderer or the mailer at all", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const file of ["server/stripe-webhook.ts", "server/assurance/payments.ts"]) {
+      const src = readFileSync(file, "utf8");
+      expect(src, file).not.toMatch(/from\s+["'][^"']*\/(pdf|email)["']/);
+      expect(src, file).not.toMatch(/generateDesignPackPdf|sendDesignPackEmail|issueRevision/);
+    }
   });
 });
 
-describe("genuine events that must not count as payment", () => {
-  it("ignores a completed checkout whose payment is still outstanding", async () => {
+describe("the hosting platform's own test events", () => {
+  it("are acknowledged without being processed", async () => {
     const url = await start({ key: "sk_test_x", secret: SECRET });
-    const body = eventBody("checkout.session.completed", session({ payment_status: "unpaid" }));
+    const body = eventBody("checkout.session.completed", session(), "evt_test_platform_check");
     const res = await post(url, body, sign(body));
-    expect(res.status).toBe(200);
+    expect(res).toMatchObject({ status: 200, body: { verified: true } });
     expectNothingHappened();
   });
 
-  it("ignores a session with no purchase type", async () => {
+  it("but only when correctly signed", async () => {
     const url = await start({ key: "sk_test_x", secret: SECRET });
-    const body = eventBody("checkout.session.completed", session({ metadata: {} }));
-    await post(url, body, sign(body));
-    expectNothingHappened();
-  });
-
-  it("ignores a session for some other product on the same Stripe account", async () => {
-    const url = await start({ key: "sk_test_x", secret: SECRET });
-    const body = eventBody(
-      "checkout.session.completed",
-      session({ metadata: { purchase_type: "scaffold_pack" } })
-    );
-    await post(url, body, sign(body));
-    expectNothingHappened();
-  });
-
-  it("does not treat an expired session as paid", async () => {
-    const url = await start({ key: "sk_test_x", secret: SECRET });
-    const body = eventBody("checkout.session.expired", session({ payment_status: "unpaid" }));
-    await post(url, body, sign(body));
-    expectNothingHappened();
-  });
-});
-
-describe("CPD purchases", () => {
-  it("are recorded as CPD, never as a design", async () => {
-    const url = await start({ key: "sk_test_x", secret: SECRET });
-    const body = eventBody(
-      "checkout.session.completed",
-      session({
-        amount_total: 1999,
-        metadata: { purchase_type: "cpd", contact_name: "A Person", company_name: "Acme Piling", customer_email: "a@acme.test" },
-      })
-    );
-    expect((await post(url, body, sign(body))).status).toBe(200);
-    expect(db.markCpdPaid).toHaveBeenCalledWith("cs_live_a1b2c3", "pi_3abc");
-    expect(db.markDesignPaid).not.toHaveBeenCalled();
+    const body = eventBody("checkout.session.completed", session(), "evt_test_platform_check");
+    expect((await post(url, body, sign(body, "whsec_wrong"))).status).toBe(400);
   });
 });
