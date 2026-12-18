@@ -3,17 +3,25 @@
  *
  * Produces the paid deliverable for a BRE470 working platform design:
  *   1. Cover page
- *   2. Design certificate (project details, parameters, results, signed check certificate)
+ *   2. Design record (project details, parameters, results, and the design /
+ *      check / approval record taken from the sign-offs on the revision)
  *   3. Calculation audit trail
  *   4. Drawings — cross-section and plan (vector-drawn, with title blocks)
  *   5. Working platform risk assessment
  *   6. Notes, limitations and inspection requirements
  *
- * The PDF is generated server-side on payment and emailed to the customer —
- * this is the official record; the on-screen tool output is a draft only.
+ * Nothing here runs while issuance is held: the first line of
+ * generateDesignPackPdf() is the release interlock, which throws.
+ *
+ * The pack is rendered from a PackSource: one immutable revision and the
+ * sign-offs recorded against it. It names the people who actually signed, in
+ * the roles they signed in. There is no fixed signatory and no drawn or typed
+ * signature; the certification wording that used to be printed here has been
+ * removed and is for David Miller to decide before release.
  */
 import PDFDocument from "pdfkit";
-import type { Design } from "../drizzle/schema";
+import { assertOfficialIssuanceDisabled } from "./issuance-hold";
+import type { Design, EngineeringRole } from "../drizzle/schema";
 import { CERTIFICATE } from "./products";
 import { generateRiskAssessment, riskRating, riskBand } from "@shared/risk-assessment";
 
@@ -30,27 +38,84 @@ const ACCENT = "#b45309"; // construction amber, matches site branding
 
 type Doc = PDFKit.PDFDocument;
 
+export interface PackSignoff {
+  role: EngineeringRole;
+  signerName: string;
+  competenceBasis: string;
+  organisation: string;
+  checkCategory: number;
+  signedAt: string;
+}
+
+/** Everything the pack is rendered from. None of it is read from mutable data. */
+export interface PackSource {
+  design: Pick<Design, "certificateRef" | "projectName" | "siteLocation" | "clientName">;
+  revisionNo: number;
+  inputs: unknown;
+  result: unknown;
+  inputHash: string;
+  resultHash: string;
+  engineVersion: string;
+  signoffs: PackSignoff[];
+  issuedAt: string;
+}
+
+const ROLE_LABEL: Record<EngineeringRole, string> = { designer: "Designed by", checker: "Checked by", approver: "Approved by" };
+const ROLE_ORDER: EngineeringRole[] = ["designer", "checker", "approver"];
+
+/**
+ * The design / check / approval record as printed. A pure function so that
+ * what the pack says about who signed can be tested without rendering a PDF.
+ * Throws unless all three roles are present: a pack is never rendered with a
+ * blank where a name should be.
+ */
+export function signoffRecord(source: PackSource): { label: string; name: string; detail: string; signedAt: string }[] {
+  return ROLE_ORDER.map(role => {
+    const s = source.signoffs.find(x => x.role === role);
+    if (!s) throw new Error(`Cannot render a design pack without a ${role} sign-off.`);
+    return {
+      label: ROLE_LABEL[role],
+      name: s.signerName,
+      detail: `${s.organisation}. ${s.competenceBasis}`,
+      signedAt: `${s.signedAt.slice(0, 16).replace("T", " ")} UTC`,
+    };
+  });
+}
+
+function signerName(source: PackSource, role: EngineeringRole): string {
+  return signoffRecord(source).find(r => r.label === ROLE_LABEL[role])!.name;
+}
+
 function formatDateGB(d: Date | string | null | undefined): string {
   const date = d ? new Date(d) : new Date();
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
+/**
+ * The interlock returns never, so the compiler treats code after a direct call
+ * as unreachable (today it is). This binding keeps the renderer type-checked.
+ */
+const holdIssuance: () => void = assertOfficialIssuanceDisabled;
+
 /** Generate the full design pack as a Buffer. */
-export async function generateDesignPackPdf(design: Design): Promise<Buffer> {
-  const inputs = (design.calculationInputs || {}) as any;
-  const result = (design.calculationResult || {}) as any;
-  const issuedDate = formatDateGB(design.certificateIssuedAt || design.createdAt);
+export async function generateDesignPackPdf(source: PackSource): Promise<Buffer> {
+  holdIssuance();
+  signoffRecord(source); // refuses unless designer, checker and approver are all recorded
+  const design = source.design;
+  const inputs = (source.inputs || {}) as any;
+  const result = (source.result || {}) as any;
+  const issuedDate = formatDateGB(source.issuedAt);
 
   const doc = new PDFDocument({ size: "A4", margins: { top: MARGIN, bottom: MARGIN + 18, left: MARGIN, right: MARGIN }, bufferPages: true });
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>(resolve => doc.on("end", () => resolve(Buffer.concat(chunks))));
 
-  coverPage(doc, design, issuedDate);
-  certificatePages(doc, design, inputs, result, issuedDate);
+  coverPage(doc, source, issuedDate);
+  certificatePages(doc, source, inputs, result, issuedDate);
   calculationPages(doc, result);
-  drawingPages(doc, design, inputs, result, issuedDate);
-  riskAssessmentPages(doc, design, inputs, result, issuedDate);
+  drawingPages(doc, source, inputs, result, issuedDate);
+  riskAssessmentPages(doc, source, inputs, result, issuedDate);
   notesPage(doc);
 
   addFooters(doc, design, issuedDate);
@@ -98,7 +163,7 @@ function detailTable(doc: Doc, rows: Array<[string, string]>) {
   doc.moveDown(0.5);
 }
 
-function addFooters(doc: Doc, design: Design, issuedDate: string) {
+function addFooters(doc: Doc, design: PackSource["design"], issuedDate: string) {
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
@@ -137,7 +202,9 @@ function sanitizePdfText(value: unknown): string {
 
 // ─── 1. Cover ───────────────────────────────────────────────────────────
 
-function coverPage(doc: Doc, design: Design, issuedDate: string) {
+function coverPage(doc: Doc, source: PackSource, issuedDate: string) {
+  const design = source.design;
+  const record = signoffRecord(source);
   doc.rect(0, 0, A4[0], 10).fill(ACCENT);
   doc.y = 140;
   doc.font("Helvetica-Bold").fontSize(11).fillColor(ACCENT).text("BRE470 PILING MAT DESIGNER", MARGIN, doc.y, { characterSpacing: 2 });
@@ -153,8 +220,10 @@ function coverPage(doc: Doc, design: Design, issuedDate: string) {
     ["Project", design.projectName || "—"],
     ["Site Location", design.siteLocation || "—"],
     ["Client", design.clientName || "—"],
+    ["Revision", `P${source.revisionNo}`],
     ["Date of Issue", issuedDate],
-    ["Designer", `${CERTIFICATE.designer}, ${CERTIFICATE.title}`],
+    ...record.map(r => [r.label, r.name] as [string, string]),
+    ["Check category", String(source.signoffs[0]?.checkCategory ?? "—")],
     ["Issued by", CERTIFICATE.company],
   ]);
 
@@ -162,7 +231,7 @@ function coverPage(doc: Doc, design: Design, issuedDate: string) {
   subHeading(doc, "Contents of this pack");
   doc.font("Helvetica").fontSize(9.5).fillColor(INK).list(
     [
-      "Design certificate — signed check certificate",
+      "Design record — design, check and approval",
       "Full calculation audit trail",
       "Drawings — platform cross-section and plan",
       "Working platform risk assessment",
@@ -181,9 +250,10 @@ function coverPage(doc: Doc, design: Design, issuedDate: string) {
 
 // ─── 2. Certificate ─────────────────────────────────────────────────────
 
-function certificatePages(doc: Doc, design: Design, inputs: any, result: any, issuedDate: string) {
+function certificatePages(doc: Doc, source: PackSource, inputs: any, result: any, issuedDate: string) {
+  const design = source.design;
   doc.addPage();
-  sectionHeading(doc, "1. Working Platform Design Certificate");
+  sectionHeading(doc, "1. Working Platform Design Record");
 
   subHeading(doc, "1.1 Project details");
   detailTable(doc, [
@@ -248,32 +318,27 @@ function certificatePages(doc: Doc, design: Design, inputs: any, result: any, is
   doc.font("Helvetica").fontSize(9).fillColor(INK).text(result?.summary || "", { width: CONTENT_W });
   doc.moveDown(1);
 
-  // Check certificate / signature block
-  ensureSpace(doc, 220);
-  subHeading(doc, "1.6 Design check certificate");
-  const sigY = doc.y;
-  doc.rect(MARGIN, sigY, CONTENT_W, 190).lineWidth(1.5).strokeColor(INK).stroke();
-  doc.font("Helvetica").fontSize(9).fillColor(INK).text(
-    `I certify that this working platform design has been prepared in accordance with the guidance contained in ` +
-      `${CERTIFICATE.standard} — "${CERTIFICATE.standardTitle}". The design parameters, calculation methodology and ` +
-      `results presented in this certificate are correct to the best of my knowledge and professional judgement.\n\n` +
-      `This design is valid only for the specific site conditions, plant loading and platform material properties stated ` +
-      `above. Any change to these parameters requires a new design assessment.`,
-    MARGIN + 14, sigY + 14, { width: CONTENT_W - 28 }
+  // Design / check / approval record, from the sign-offs on this revision.
+  ensureSpace(doc, 230);
+  subHeading(doc, "1.6 Design, check and approval record");
+  detailTable(
+    doc,
+    signoffRecord(source).map(r => [r.label, `${r.name} — ${r.signedAt}\n${r.detail}`] as [string, string]),
   );
-  const colW = (CONTENT_W - 28) / 2;
-  const lineY = sigY + 140;
-  doc.font("Helvetica-BoldOblique").fontSize(14).fillColor(INK).text(CERTIFICATE.designer, MARGIN + 14, lineY - 20, { width: colW - 20 });
-  doc.moveTo(MARGIN + 14, lineY).lineTo(MARGIN + 14 + colW - 30, lineY).lineWidth(1).strokeColor(INK).stroke();
-  doc.font("Helvetica-Bold").fontSize(9).text(CERTIFICATE.designer, MARGIN + 14, lineY + 5);
-  doc.font("Helvetica").fontSize(8.5).fillColor(GREY).text(`${CERTIFICATE.title}\n${CERTIFICATE.company}`, MARGIN + 14, lineY + 17);
-
-  doc.font("Helvetica-Bold").fontSize(12).fillColor(INK).text(issuedDate, MARGIN + 14 + colW, lineY - 18, { width: colW - 20 });
-  doc.moveTo(MARGIN + 14 + colW, lineY).lineTo(MARGIN + CONTENT_W - 14, lineY).lineWidth(1).strokeColor(INK).stroke();
-  doc.font("Helvetica-Bold").fontSize(9).text("Date", MARGIN + 14 + colW, lineY + 5);
-  doc.font("Helvetica").fontSize(8.5).fillColor(GREY).text(`Certificate Ref: ${design.certificateRef}`, MARGIN + 14 + colW, lineY + 17);
+  doc.font("Helvetica").fontSize(8).fillColor(GREY).text(
+    `Revision P${source.revisionNo}. Check category ${source.signoffs[0]?.checkCategory ?? "—"}. ` +
+      `Each entry above is a sign-off recorded against this revision by the named person. ` +
+      `This design applies only to the site conditions, plant loading and platform material stated above; ` +
+      `any change needs a new revision, checked and approved again.`,
+    { width: CONTENT_W },
+  );
+  doc.moveDown(0.5);
+  doc.font("Courier").fontSize(6.5).fillColor(GREY).text(
+    `Inputs  SHA-256 ${source.inputHash}\nResults SHA-256 ${source.resultHash}\nCalculation code ${source.engineVersion}`,
+    { width: CONTENT_W },
+  );
   doc.x = MARGIN;
-  doc.y = sigY + 200;
+  doc.moveDown(1);
 }
 
 // ─── 3. Calculations ────────────────────────────────────────────────────
@@ -322,7 +387,8 @@ function calculationPages(doc: Doc, result: any) {
 
 // ─── 4. Drawings ────────────────────────────────────────────────────────
 
-function titleBlock(doc: Doc, design: Design, issuedDate: string, drawingTitle: string, drawingNo: string) {
+function titleBlock(doc: Doc, source: PackSource, issuedDate: string, drawingTitle: string, drawingNo: string) {
+  const design = source.design;
   const h = 58;
   const y = A4[1] - MARGIN - 24 - h;
   doc.rect(MARGIN, y, CONTENT_W, h).lineWidth(1).strokeColor(INK).stroke();
@@ -336,14 +402,15 @@ function titleBlock(doc: Doc, design: Design, issuedDate: string, drawingTitle: 
   doc.font("Helvetica-Bold").fontSize(8).fillColor(INK);
   doc.text(design.projectName || "—", MARGIN + 6, y + 15, { width: col - 12, height: 20, ellipsis: true });
   doc.text(drawingTitle, MARGIN + col + 6, y + 15, { width: col - 12 });
-  doc.text(`${design.certificateRef}-${drawingNo} / P1`, MARGIN + 2 * col + 6, y + 15, { width: col - 12 });
+  doc.text(`${design.certificateRef}-${drawingNo} / P${source.revisionNo}`, MARGIN + 2 * col + 6, y + 15, { width: col - 12 });
   doc.font("Helvetica").fontSize(6.5).fillColor(GREY);
-  doc.text(`DESIGNED: ${CERTIFICATE.designer}`, MARGIN + 6, y + 36);
+  doc.text(`DESIGNED: ${signerName(source, "designer")}  CHECKED: ${signerName(source, "checker")}`, MARGIN + 6, y + 36, { width: col - 12, lineBreak: false });
   doc.text(`DATE: ${issuedDate}`, MARGIN + col + 6, y + 36);
   doc.text("SCALE: NTS   STATUS: FOR CONSTRUCTION", MARGIN + 2 * col + 6, y + 36, { width: col - 12 });
 }
 
-function drawingPages(doc: Doc, design: Design, inputs: any, result: any, issuedDate: string) {
+function drawingPages(doc: Doc, source: PackSource, inputs: any, result: any, issuedDate: string) {
+  const design = source.design;
   const thicknessMm = result?.designThicknessMm || 0;
   const W = Number(inputs?.W) || 0.7;
   const L1 = Number(inputs?.L1) || 3.6;
@@ -434,7 +501,7 @@ function drawingPages(doc: Doc, design: Design, inputs: any, result: any, issued
     ],
     { bulletRadius: 1.2, textIndent: 12 }
   );
-  titleBlock(doc, design, issuedDate, "Working Platform Cross-Section", "D01");
+  titleBlock(doc, source, issuedDate, "Working Platform Cross-Section", "D01");
 
   // ── Drawing 02: Plan ──
   doc.addPage();
@@ -478,12 +545,13 @@ function drawingPages(doc: Doc, design: Design, inputs: any, result: any, issued
     ],
     { bulletRadius: 1.2, textIndent: 12 }
   );
-  titleBlock(doc, design, issuedDate, "Working Platform Plan", "D02");
+  titleBlock(doc, source, issuedDate, "Working Platform Plan", "D02");
 }
 
 // ─── 5. Risk assessment ─────────────────────────────────────────────────
 
-function riskAssessmentPages(doc: Doc, design: Design, inputs: any, result: any, issuedDate: string) {
+function riskAssessmentPages(doc: Doc, source: PackSource, inputs: any, result: any, issuedDate: string) {
+  const design = source.design;
   doc.addPage();
   sectionHeading(doc, "4. Working Platform Risk Assessment");
 
@@ -509,7 +577,7 @@ function riskAssessmentPages(doc: Doc, design: Design, inputs: any, result: any,
     ["Assessment", ra.title],
     ["Project", design.projectName || "—"],
     ["Certificate Reference", design.certificateRef],
-    ["Assessed by", `${CERTIFICATE.designer}, ${CERTIFICATE.title}`],
+    ["Assessed by", signerName(source, "designer")],
     ["Date", issuedDate],
   ]);
   doc.font("Helvetica").fontSize(8.5).fillColor(GREY).text(ra.scope, { width: CONTENT_W });

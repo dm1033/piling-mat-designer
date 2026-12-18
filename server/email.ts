@@ -1,7 +1,7 @@
 /**
- * Email delivery for the Official Design Pack.
+ * Email delivery for an issued design pack.
  *
- * Sends the paid PDF pack to the customer via SMTP (nodemailer). Configure with:
+ * Sends the issued PDF pack to the customer via SMTP (nodemailer). Configure with:
  *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS  — SMTP credentials
  *   EMAIL_FROM       — from address (defaults to SMTP_USER)
  *   EMAIL_BCC        — optional copy address for record-keeping (e.g. the office inbox)
@@ -37,8 +37,12 @@ export interface SendPackResult {
 }
 
 /**
- * Email the official design pack PDF to the customer.
+ * Email an issued design pack PDF to the customer.
  * Returns { sent: false } (never throws) when SMTP is unconfigured or fails.
+ *
+ * Not called anywhere while issuance is held. It must only ever be given the
+ * stored bytes of a document that issueRevision has issued, because the
+ * message tells the customer the pack has been checked and approved.
  */
 export async function sendDesignPackEmail(
   to: string,
@@ -53,24 +57,24 @@ export async function sendDesignPackEmail(
   const filename = `${design.certificateRef}-Design-Pack.pdf`;
 
   const text = [
-    `Thank you for your purchase of the ${PRODUCT.name} (${formatPrice(design.amountPence)}).`,
+    `The design pack for ${design.certificateRef} is attached as a PDF.`,
     ``,
-    `Your official design pack is attached as a PDF. It contains:`,
-    `  • Working platform design certificate (signed check certificate)`,
-    `  • Full calculation audit trail to BR 470 (BRE 2004)`,
+    `It has been checked and approved by the engineers named in it. It contains:`,
+    `  • Design, check and approval record`,
+    `  • Calculations`,
     `  • Drawings — platform cross-section and plan`,
     `  • Working platform risk assessment`,
     `  • Notes, limitations and inspection requirements`,
     ``,
-    `Certificate reference: ${design.certificateRef}`,
+    `Design reference: ${design.certificateRef}`,
     `Project: ${design.projectName || "—"}`,
     design.siteLocation ? `Site: ${design.siteLocation}` : ``,
     ``,
-    `This emailed PDF is the official design record. Please pass it to your Temporary Works`,
-    `Coordinator and keep it with the site temporary works register. A Working Platform`,
-    `Certificate (FPS format) must be signed before plant is accepted onto the platform.`,
+    `Please pass it to your Temporary Works Coordinator and keep it with the site temporary`,
+    `works register. A Working Platform Certificate (FPS format) must be signed before plant`,
+    `is accepted onto the platform.`,
     ``,
-    `You can also view your certificate online at any time from the My Designs page.`,
+    `The same document can be downloaded at any time from the My Designs page.`,
     ``,
     `Any questions, reply to this email or call ${CERTIFICATE.phone}.`,
     ``,
@@ -88,7 +92,7 @@ export async function sendDesignPackEmail(
       to,
       bcc,
       replyTo: CERTIFICATE.email,
-      subject: `Your BRE470 Official Design Pack — ${design.certificateRef}`,
+      subject: `Your BRE470 design pack — ${design.certificateRef}`,
       text,
       attachments: [{ filename, content: pdf, contentType: "application/pdf" }],
     });

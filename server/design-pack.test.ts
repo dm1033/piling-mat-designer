@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { generateRiskAssessment, riskBand, riskRating } from "../shared/risk-assessment";
-import { generateDesignPackPdf } from "./pdf";
+import { generateDesignPackPdf, signoffRecord, type PackSource } from "./pdf";
 import type { Design } from "../drizzle/schema";
 
 const cohesiveInputs = {
@@ -141,34 +141,100 @@ describe("Risk assessment generator", () => {
   });
 });
 
-describe("Design pack PDF generation", () => {
-  it("generates a valid multi-page PDF for a paid design", async () => {
-    const pdf = await generateDesignPackPdf(makeDesign());
-    expect(pdf.length).toBeGreaterThan(10_000);
-    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    // Cover + certificate + calcs + 2 drawings + RA + notes ≥ 7 pages
-    const pageCount = (pdf.toString("latin1").match(/\/Type \/Page[^s]/g) || []).length;
-    expect(pageCount).toBeGreaterThanOrEqual(7);
+/** A fully signed, synthetic pack source: everything the renderer would need. */
+function makeSource(overrides: Partial<Design> = {}): PackSource {
+  const design = makeDesign(overrides);
+  const signer = (role: "designer" | "checker" | "approver", signerName: string) => ({
+    role,
+    signerName,
+    competenceBasis: "Synthetic test signer, not a real qualification",
+    organisation: "Synthetic Engineering Ltd",
+    checkCategory: 1,
+    signedAt: "2026-12-01T09:30:00.000Z",
+  });
+  return {
+    design,
+    revisionNo: 1,
+    inputs: design.calculationInputs,
+    result: design.calculationResult,
+    inputHash: "a".repeat(64),
+    resultHash: "b".repeat(64),
+    engineVersion: "synthetic",
+    signoffs: [signer("designer", "Dee Designer"), signer("checker", "Chi Checker"), signer("approver", "Abe Approver")],
+    issuedAt: "2026-12-01T10:00:00.000Z",
+  };
+}
+
+describe("Official design pack issuance hold", () => {
+  // The renderer is shut by the release interlock. It stays shut even when it
+  // is handed everything a genuine issue would have: a paid design, and a
+  // revision signed by a designer, a checker and an approver.
+  it("refuses to render an official pack, even for a paid and fully signed design", async () => {
+    await expect(generateDesignPackPdf(makeSource())).rejects.toThrow(
+      /disabled pending verified engineering checking and approval/
+    );
   });
 
-  it("generates a PDF even for a granular design without reinforcement", async () => {
-    const design = makeDesign({
-      calculationInputs: {
-        subgradeType: "granular",
-        phiSubgrade: 35,
-        gammaSubgrade: 20,
-        phiPlatform: 40,
-        gammaPlatform: 20,
-        W: 0.8,
-        L1: 4.0,
-        L2: 3.5,
-        q1k: 150,
-        q2k: 200,
-        waterTableNear: true,
-        useReinforcement: false,
-      } as any,
+  it("is not unlocked by the legacy certificateIssued flag", async () => {
+    const legacy = makeSource({
+      paymentStatus: "completed",
+      certificateIssued: true,
+      certificateIssuedAt: new Date("2026-08-01"),
+      packEmailStatus: "sent",
     });
-    const pdf = await generateDesignPackPdf(design);
-    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    await expect(generateDesignPackPdf(legacy)).rejects.toThrow(/disabled pending/);
+  });
+
+  it("is not unlocked by any environment variable", async () => {
+    const saved = { ...process.env };
+    try {
+      for (const name of ["CERTIFICATE_APPROVED", "ISSUANCE_ENABLED", "ALLOW_ISSUANCE", "NODE_ENV"]) {
+        process.env[name] = name === "NODE_ENV" ? "test" : "true";
+        await expect(generateDesignPackPdf(makeSource())).rejects.toThrow(/disabled pending/);
+      }
+    } finally {
+      process.env = saved;
+    }
+  });
+
+  it("the interlock is the first thing the renderer and the issue function do", async () => {
+    const { readFileSync } = await import("node:fs");
+    const body = (file: string, fn: string) => {
+      const src = readFileSync(file, "utf8");
+      const start = src.indexOf(fn);
+      return src.slice(src.indexOf("{\n", src.indexOf(")", start)) + 2).trimStart();
+    };
+    expect(body("server/pdf.ts", "export async function generateDesignPackPdf(")).toMatch(/^holdIssuance\(\);/);
+    expect(body("server/assurance/issuance.ts", "export async function issueRevision(")).toMatch(/^\/\/[^\n]*\n\s*releaseInterlock\(\);/);
+    const hold = readFileSync("server/issuance-hold.ts", "utf8");
+    // No condition of any kind on the throw.
+    expect(hold).toMatch(/export function assertOfficialIssuanceDisabled\(\): never \{\n  throw new Error\(/);
+  });
+});
+
+describe("who the pack says signed it", () => {
+  it("names the people on the sign-off records, in their roles", () => {
+    const record = signoffRecord(makeSource());
+    expect(record.map(r => [r.label, r.name])).toEqual([
+      ["Designed by", "Dee Designer"],
+      ["Checked by", "Chi Checker"],
+      ["Approved by", "Abe Approver"],
+    ]);
+    expect(record[0].signedAt).toBe("2026-12-01 09:30 UTC");
+    expect(record[0].detail).toContain("Synthetic Engineering Ltd");
+  });
+
+  it.each(["designer", "checker", "approver"] as const)("cannot be produced without the %s", role => {
+    const source = makeSource();
+    source.signoffs = source.signoffs.filter(s => s.role !== role);
+    expect(() => signoffRecord(source)).toThrow(new RegExp(`without a ${role} sign-off`));
+  });
+
+  it("the renderer has no fixed signatory, signature or certification statement", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("server/pdf.ts", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(src).not.toMatch(/CERTIFICATE\.designer|CERTIFICATE\.title/);
+    expect(src).not.toMatch(/I certify/i);
+    expect(src).not.toMatch(/calculationInputs|calculationResult|certificateIssued/);
   });
 });

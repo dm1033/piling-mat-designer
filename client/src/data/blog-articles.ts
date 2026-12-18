@@ -79,14 +79,12 @@ The calculation determines the required platform thickness (T) such that the bea
 **Principal contractors:** Under CDM 2015, the principal contractor has overall responsibility for site safety, including the adequacy of working platforms.`
       },
       {
-        heading: "How Our BRE470 Design Tool Helps",
-        content: `Our BRE470 Piling Mat Designer automates the Appendix A calculation methodology, making it accessible to piling contractors and temporary works professionals without the need for expensive consultancy. For just £299.99 per design, you receive:
+        heading: "Where Our Calculator Fits",
+        content: `Our BRE470 Piling Mat Designer is a free online calculator based on the Appendix A method. It gives a preliminary platform thickness and shows every step of the calculation, for cohesive and granular subgrades, with optional geosynthetic reinforcement.
 
-A full interpretive design with all BRE470 Appendix A calculation steps clearly presented, a professional check certificate with unique reference number signed by David Miller (Temporary Works Designer), a cross-section diagram showing the platform layers and dimensions, and instant digital delivery in a print-ready A4 format.
+It lists track dimensions for Liebherr, Bauer and Soilmec rigs. Track pressures are entered from the rig supplier's loading data.
 
-The tool includes 23 pre-loaded piling rigs from Liebherr, Bauer, and Soilmec with EN 996 track dimensions auto-filled, supports both cohesive and granular subgrades, and includes optional geosynthetic reinforcement.
-
-Traditional consultancy designs cost £500–£1,000 per design and can take days to receive. Our tool delivers the same professional output in under 2 minutes at a fraction of the cost.`
+A calculator result is not a design: it is not checked by an engineer and is not for construction. A design pack — drawings, calculations and a working platform risk assessment — is issued only after an engineer has checked and approved the design. Design packs cannot be bought online at present; contact Temporary Works Consulting Ltd to have a design reviewed.`
       }
     ]
   },
@@ -110,7 +108,7 @@ Traditional consultancy designs cost £500–£1,000 per design and can take day
 
 **Granular subgrades (sands and gravels):** These are characterised by their angle of shearing resistance (φ'), measured in degrees. Typical values range from 25° for loose sand to 40° for dense gravel. The φ' value is usually estimated from SPT N-values or CPT cone resistance using published correlations.
 
-If ground investigation data is not available, conservative estimates should be used. For cohesive soils, a cu of 20-40 kPa is often assumed for soft to firm clay. The designer must clearly state the assumed parameters and their basis in the design certificate.`
+If ground investigation data is not available, conservative estimates should be used. For cohesive soils, a cu of 20-40 kPa is often assumed for soft to firm clay. The designer must clearly state the assumed parameters and their basis in the design.`
       },
       {
         heading: "Step 2: Select the Platform Material",
@@ -156,7 +154,7 @@ EN 996 provides standardised track pressure data for common piling rigs. Our des
 
 **4. Iterate to find minimum thickness:** The calculation iterates to find the minimum platform thickness T that satisfies the bearing capacity check. The final thickness is rounded up to the nearest 25 mm for practical construction.
 
-Our BRE470 Piling Mat Designer performs this entire calculation automatically, presenting each step clearly in the design certificate so the Temporary Works Coordinator can follow and verify the design logic.`
+Our BRE470 Piling Mat Designer performs this calculation and presents each step, so that a designer, checker or Temporary Works Coordinator can follow the logic. Its result is preliminary and is not a design.`
       },
       {
         heading: "Step 5: Document and Certify the Design",
@@ -170,77 +168,53 @@ Our BRE470 Piling Mat Designer performs this entire calculation automatically, p
 
 **Communicated to site:** The approved design must be communicated to the site team, including the required platform thickness, material specification, and any special requirements such as geosynthetic reinforcement.
 
-Our design certificates include all of this documentation in a single professional output: the full calculation with all parameters and steps, a cross-section diagram, and a check certificate signed by David Miller, Temporary Works Designer. This gives the TWC everything needed to review and approve the design.`
+A design pack from Temporary Works Consulting Ltd is issued only after this process. It contains the calculation with all parameters and steps, drawings and a working platform risk assessment, and it names the designer, the checker and the approver. The free calculator on this site does not produce one: its results are preliminary.`
       }
     ]
   },
   {
     slug: "piling-mat-design-calculator",
-    title: "Piling Mat Design Calculator: Save 50-70% vs Traditional Consultancy",
-    metaTitle: "Piling Mat Design Calculator | BRE470 Certified | £299.99 | Save 50-70%",
-    metaDescription: "Online piling mat design calculator with BRE470 certification. Get a professional design certificate for £299.99 — save 50-70% vs traditional consultancy fees. 23 pre-loaded rigs, instant results.",
-    excerpt: "Why pay £500–£1,000 for a consultancy design when you can get the same professional BRE470 certified output for £299.99? Our piling mat design calculator delivers instant results with full certification.",
+    title: "Piling Mat Design Calculator: What It Does and What It Does Not Do",
+    metaTitle: "Piling Mat Design Calculator | Free Preliminary BR 470 Thickness | BRE470 Piling Mat Designer",
+    metaDescription: "What the free piling mat calculator gives you — a preliminary working platform thickness based on the BR 470 method — and why a calculator result is not a design.",
+    excerpt: "The calculator gives a preliminary working platform thickness in a couple of minutes. This article explains what that figure is good for, what it is not, and how a design pack is issued.",
     author: "David Miller",
     date: "2026-04-08",
-    readTime: "6 min read",
-    tags: ["Calculator", "Cost Savings", "Piling Mat", "Design Tool"],
+    readTime: "4 min read",
+    tags: ["Calculator", "Piling Mat", "Design Tool"],
     heroImage: "https://d2xsxph8kpxj0f.cloudfront.net/310519663349554749/hMJrHrZWZ2XC9JAvjXeKjs/hero-construction-7yCmYE7gTL3hM6e2YBcmpd.webp",
     sections: [
       {
-        heading: "The Problem with Traditional Consultancy Designs",
-        content: `Every piling project requires a working platform design to BRE470. Traditionally, this means engaging a temporary works consultant to produce the calculation and certificate. The typical process involves:
+        heading: "What the Calculator Gives You",
+        content: `The BRE470 Piling Mat Designer is a free online calculator. You enter the rig's track dimensions and load-case pressures, the subgrade type and strength, and the platform material properties. It returns a preliminary platform thickness and shows every step of the calculation.
 
-**Cost:** £500–£1,000 per design, depending on the consultant and project complexity. For a piling contractor working on multiple sites simultaneously, this adds up to thousands of pounds per month in design fees alone.
+**Both subgrade types:** Cohesive (clay/silt) and granular (sand/gravel), with optional geosynthetic reinforcement.
 
-**Time:** 3-7 working days turnaround is typical. Some consultants offer faster turnaround for a premium, but even "express" services take 1-2 days. This delay can hold up site mobilisation and programme.
+**Every step shown:** Factored loads, bearing resistance and the checks made, so that a designer can follow and challenge the result.
 
-**Communication overhead:** The contractor must brief the consultant on the site conditions, rig type, and ground investigation data. Queries and clarifications add further delay. If parameters change (different rig, updated ground investigation), the design must be re-issued.
+**Rig track dimensions:** A list of Liebherr, Bauer and Soilmec rigs with their track dimensions. Track pressures are not pre-filled. They depend on the rig's configuration and the operation being carried out, and must come from the rig supplier's loading data for your load cases.
 
-**Inconsistency:** Different consultants use different presentation formats, levels of detail, and interpretation of the BRE470 methodology. This makes it harder for TWCs to review and compare designs across projects.
-
-For a standard BRE470 Appendix A calculation — which follows a well-defined, deterministic methodology — this traditional approach is unnecessarily expensive and slow.`
+**Out-of-range cases refused:** If the inputs are outside the range the calculator covers, it says so and gives the reason instead of a thickness.`
       },
       {
-        heading: "How Our Calculator Changes the Game",
-        content: `Our BRE470 Piling Mat Design Calculator automates the entire Appendix A calculation and certification process. The result is a professional design certificate that is identical in quality and rigour to a traditional consultancy output, delivered in under 2 minutes for £299.99.
+        heading: "What It Is Good For",
+        content: `**Tender-stage planning:** An early view of the likely platform thickness, to price stone and compare options.
 
-**Instant results:** Enter your parameters, review the calculation, and receive your certificate immediately. No waiting days for a consultant to respond.
+**Comparing rigs and materials:** Run as many cases as you like to see how rig choice, platform material and reinforcement change the answer.
 
-**Consistent quality:** Every design follows the same rigorous methodology, with every calculation step clearly presented. The TWC sees exactly the same format and level of detail every time.
-
-**23 pre-loaded piling rigs:** Select from Liebherr (LB 16 to LB 44, LRB 155, LRB 255), Bauer (BG 15 H to BG 46), and Soilmec (SR-30 to SR-100) with EN 996 track dimensions auto-filled. No need to look up rig specifications.
-
-**Professional certification:** Every design certificate includes a unique reference number and is signed by David Miller, Temporary Works Designer at Temporary Works Consulting Ltd.
-
-**Both subgrade types:** Full support for cohesive (clay/silt) and granular (sand/gravel) subgrades, with optional geosynthetic reinforcement.`
+**Starting the design conversation:** A set of inputs and a calculation that you can hand to your designer.`
       },
       {
-        heading: "Cost Comparison: Calculator vs Consultancy",
-        content: `The savings are substantial, especially for contractors running multiple projects:
+        heading: "What It Does Not Do",
+        content: `A calculator result is not a design. It is not checked by an engineer and must not be used for construction.
 
-A single design costs £299.99 with our calculator versus £500–£1,000 with a traditional consultant — an immediate saving of 50-70% on every design.
-
-For a piling contractor running 5 projects per month, the annual saving is significant. At 60 designs per year, the calculator costs £17,999 versus £30,000–£60,000 for traditional consultancy. That represents savings of £12,000–£42,000 per year.
-
-Beyond the direct cost saving, there are indirect benefits: zero waiting time means no programme delays, consistent format means faster TWC review and approval, and the ability to run multiple design scenarios quickly means better-optimised platforms.
-
-The calculator is particularly valuable for tender-stage designs where the contractor needs a quick, reliable estimate of platform requirements to price the works. At £299.99, it is economical to run a design at tender stage and refine it when the project is awarded.`
+The calculator works on the numbers you give it. It does not know whether the ground investigation is adequate, whether the rig loading is right for the operation, whether there are soft spots, services, slopes, water or edges nearby, or how the platform will be built and maintained. Those are matters for a competent designer and an independent checker, and for the Temporary Works Coordinator on site.`
       },
       {
-        heading: "What You Get in Every Certificate",
-        content: `Every design certificate from our calculator includes:
+        heading: "How a Design Pack Is Issued",
+        content: `A design pack — drawings, calculations and a working platform risk assessment — is issued only after an engineer has checked and approved the design. Each pack names the designer, the checker and the approver.
 
-**Section 1 — Project Details:** Project name, site location, client name, certificate reference number, and date of issue.
-
-**Section 2 — Design Parameters:** Full tabulation of all input parameters including subgrade type and properties, platform material properties, plant loading (rig model, track dimensions, track pressures), and partial factors.
-
-**Section 3 — Design Results:** Calculated required platform thickness (rounded to nearest 25 mm), cross-section diagram showing all layers and dimensions, and clear PASS/FAIL assessment against BRE470 criteria.
-
-**Section 4 — Calculation Audit Trail:** Every step of the BRE470 Appendix A calculation presented in full, including factored loads, design angles, spread areas, bearing pressures, and bearing capacity checks. This allows the TWC to follow and verify every step of the design logic.
-
-**Section 5 — Design Check Certificate:** Professional certificate with unique reference number, signed by David Miller, Temporary Works Designer, Temporary Works Consulting Ltd. Includes BRE470 compliance statement and professional disclaimer.
-
-The entire certificate is formatted for A4 printing and can be printed directly from the browser or saved as a PDF.`
+Design packs cannot be bought online at present; contact Temporary Works Consulting Ltd to have a design reviewed.`
       }
     ]
   },
@@ -303,20 +277,20 @@ The TWC's responsibilities for working platforms include:
 **Platform not built to design:** Even a perfect design is worthless if the platform is not constructed in accordance with it. The TWC should verify that the correct material has been used, the correct thickness has been achieved, and the platform has been properly compacted.`
       },
       {
-        heading: "How Our Certificates Support the TWC",
-        content: `Our BRE470 design certificates are specifically designed to make the TWC's review process as straightforward as possible:
+        heading: "What Our Design Packs Give the TWC",
+        content: `Design packs from Temporary Works Consulting Ltd are issued only after an engineer has checked and approved the design. They are laid out to make the TWC's review straightforward:
 
 **Clear parameter tabulation:** All input parameters are presented in a clear table format, making it easy to cross-reference with ground investigation data and rig specifications.
 
-**Full calculation audit trail:** Every step of the BRE470 Appendix A calculation is shown, so the TWC can follow the design logic without needing to reproduce the calculation.
+**Calculation steps shown:** Every step of the calculation is shown, so the TWC can follow the design logic.
 
-**Cross-section diagram:** A scaled diagram showing the platform layers, dimensions, and subgrade helps visualise the design intent.
+**Cross-section and plan:** Drawings showing the platform layers, dimensions and subgrade help visualise the design intent.
 
-**Professional certification:** Each certificate includes a unique reference number and is signed by David Miller, Temporary Works Designer. The design has been prepared and checked in accordance with BS 5975 requirements.
+**Named designer, checker and approver:** Each pack carries a unique reference and revision, and names who designed, checked and approved it, with dates and the check category.
 
-**Consistent format:** Every certificate follows the same format, so TWCs who review multiple designs from our tool can quickly find the information they need.
+**Consistent format:** Every pack follows the same format, so TWCs who review several can quickly find the information they need.
 
-For just £299.99 per design, our tool provides everything the TWC needs to review and approve the working platform design efficiently and confidently.`
+The free calculator on this site gives preliminary results only. A calculator result is not a design and should not be presented to a TWC as one.`
       }
     ]
   },
@@ -376,7 +350,7 @@ The LB range spans from the compact LB 16 (suitable for restricted access sites)
 
 **LRB 155 and LRB 255:** Liebherr's leader rig range for driven piling and sheet piling. These have different track configurations and pressure distributions compared to the LB rotary rigs.
 
-Our tool includes all major Liebherr models with EN 996 data pre-loaded, making it easy to generate a platform design for any Liebherr rig in the fleet.`
+Our calculator lists track dimensions for the major Liebherr models. Track pressures are entered from the supplier's loading data for the rig's configuration and operation.`
       },
       {
         heading: "Bauer and Soilmec Rigs",
@@ -390,7 +364,7 @@ Bauer rigs generally have similar track pressure characteristics to equivalent L
 
 The SR-30 and SR-40 are compact rigs with relatively low track pressures, making them suitable for sites with weak ground conditions. The SR-75 and SR-100 are large rigs with higher track pressures that require more substantial platforms.
 
-All 23 rigs across these three manufacturers are pre-loaded in our design tool, with EN 996 track dimensions and pressures auto-filled when you select a rig model.`
+Track dimensions for rigs from these three manufacturers are listed in our calculator. Track pressures are not pre-filled: enter the load-case pressures from the rig supplier's loading data.`
       },
       {
         heading: "Optimising Platform Design Through Rig Selection",
@@ -398,11 +372,11 @@ All 23 rigs across these three manufacturers are pre-loaded in our design tool, 
 
 **Consider the platform cost in rig selection:** When choosing a rig for a project, the platform cost should be factored into the overall cost comparison. A larger rig with higher track pressures may be faster at installing piles, but if it requires a 900 mm platform instead of a 500 mm platform, the additional material and construction cost may outweigh the production benefit.
 
-**Run multiple scenarios:** Our design tool makes it economical to run platform designs for different rigs and compare the results. At £299.99 per design, running 2-3 scenarios to optimise the rig/platform combination is a worthwhile investment.
+**Run multiple scenarios:** Our calculator is free, so it costs nothing to run preliminary cases for different rigs and compare the results before settling on a rig and platform combination.
 
-**Consider ground improvement:** On sites with very weak subgrade, it may be more economical to improve the ground (e.g., with lime stabilisation or preloading) rather than constructing an excessively thick platform. Our tool helps quantify the platform requirement so you can make an informed comparison.
+**Consider ground improvement:** On sites with very weak subgrade, it may be more economical to improve the ground (e.g., with lime stabilisation or preloading) rather than constructing an excessively thick platform. A preliminary calculation helps you make an early comparison.
 
-**Use geosynthetic reinforcement:** Including a geogrid at the base of the platform can reduce the required thickness by 20-30%, depending on the subgrade conditions. Our tool includes the option to design with geosynthetic reinforcement.
+**Use geosynthetic reinforcement:** Including a geogrid at the base of the platform can reduce the required thickness by 20-30%, depending on the subgrade conditions. Our calculator includes a reinforced option.
 
 The key message is that platform design should not be an afterthought — it should be considered alongside rig selection and ground conditions as part of the overall project planning process.`
       }
@@ -411,13 +385,13 @@ The key message is that platform design should not be an afterthought — it sho
 ,
   {
     slug: "digitising-bre470-platform-design",
-    title: "Working Platform Design in the Digital Age: How BRE470 Compliance is Being Transformed",
+    title: "Working Platform Design in the Digital Age: What Calculators Can and Cannot Do",
     metaTitle: "Digitising BRE470 Working Platform Design for the UK Piling Industry | BRE470 Piling Mat Designer",
-    metaDescription: "How digital tools are transforming BRE470 working platform design — from weeks of consultancy to instant, signed design certificates for UK piling contractors.",
-    excerpt: "Every piling contractor knows the scenario: the rig is booked, the programme is tight, and the platform design is still in someone's inbox. This article examines how digital tools are closing that gap.",
+    metaDescription: "How online calculators can help UK piling contractors start working platform design earlier — and why they do not replace a checked design.",
+    excerpt: "Every piling contractor knows the scenario: the rig is booked, the programme is tight, and the platform design is still in someone's inbox. This article looks at where a calculator helps and where it does not.",
     author: "David Miller",
     date: "2026-04-20",
-    readTime: "12 min read",
+    readTime: "9 min read",
     tags: ["BRE470", "Digital Design", "Industry", "CDM 2015", "BS 5975"],
     heroImage: "https://d2xsxph8kpxj0f.cloudfront.net/310519663349554749/hMJrHrZWZ2XC9JAvjXeKjs/hero-construction-7yCmYE7gTL3hM6e2YBcmpd.webp",
     sections: [
@@ -440,18 +414,18 @@ The key inputs are: plant gross weight and track dimensions (from manufacturer's
 The calculation itself is not complex — a competent engineer can complete it in 30 minutes. The delay is not in the engineering; it is in the procurement chain, the communication loop, and the checking process.`
       },
       {
-        heading: "The Digital Solution",
-        content: `Temporary Works Consulting Ltd has developed the **BRE470 Piling Mat Designer** — a web-based tool that allows piling contractors, temporary works coordinators, and site engineers to obtain a fully compliant BRE470 working platform design in minutes rather than weeks.
+        heading: "Where a Calculator Helps",
+        content: `Temporary Works Consulting Ltd has developed the **BRE470 Piling Mat Designer** — a free web-based calculator that gives piling contractors, temporary works coordinators and site engineers a preliminary platform thickness in minutes.
 
-The tool implements the full Appendix A calculation methodology for both cohesive and granular subgrades, with optional geosynthetic reinforcement. It includes a database of 23 piling rigs from Liebherr, Bauer, and Soilmec, with EN 996 track dimensions and loading values pre-loaded. Users input their site-specific soil parameters, select their rig, and the tool produces:
+The calculator is based on the Appendix A method for both cohesive and granular subgrades, with optional geosynthetic reinforcement. It lists track dimensions for Liebherr, Bauer and Soilmec rigs; track pressures are entered from the rig supplier's loading data. Users input their site-specific soil parameters and the calculator produces:
 
-**Full interpretive design calculations** — step-by-step, auditable, showing every input, assumption, partial factor, and intermediate result.
+**Step-by-step calculations** — showing every input, factor and intermediate result.
 
-**A professional design certificate** — a five-section document including project details, design parameters, calculation summary, recommendations, and a signed check certificate by a named Temporary Works Designer.
+**A preliminary thickness** — marked not for construction.
 
-**A cross-section diagram** — showing the platform layers, fill thickness, and subgrade interface.
+**A cross-section and plan** — showing the platform layers, fill thickness and subgrade interface.
 
-Each design is priced at **£299.99** — a fraction of the cost of a traditional consultancy commission, and delivered instantly rather than in weeks.`
+Inputs outside the range the calculator covers are refused, with the reason, rather than given a thickness.`
       },
       {
         heading: "Compliance Under CDM 2015 and BS 5975:2024",
@@ -459,39 +433,35 @@ Each design is priced at **£299.99** — a fraction of the cost of a traditiona
 
 BS 5975:2024 (Code of Practice for Temporary Works Procedures and the Permissible Stress Design of Falsework) reinforces this framework. It requires that temporary works — including working platforms — follow a structured process: design brief, design, design check (Category 2 or 3 depending on risk), permit to load, and inspection regime.
 
-The BRE470 Piling Mat Designer fits directly into this framework. The output is a formal design document that can be issued as the temporary works design. The TWC can review the design certificate, confirm that the inputs match the site conditions, and issue the permit to load. The design is transparent, auditable, and traceable — exactly what a CDM-compliant process requires.
+A calculator does not satisfy any part of this framework on its own. Its output is not a design, a design check or a permit to load. What it can do is bring the design forward: the inputs and the calculation are set out clearly, so the designer starts from something concrete and the checker and TWC can see what was assumed.
 
-Importantly, the tool does not replace engineering judgement. It requires the user to input site-specific soil parameters, which must come from a ground investigation or a conservative assumption agreed with the project team. The tool performs the calculation; the engineer owns the inputs and the decision to proceed.`
+The calculator does not replace engineering judgement. It requires the user to input site-specific soil parameters, which must come from a ground investigation or a conservative assumption agreed with the project team. Plant loading must come from the rig supplier for the operations planned. The designer owns the design, the checker checks it independently, and the TWC decides whether the platform may be loaded.`
       },
       {
-        heading: "The Commercial Case",
-        content: `The commercial argument is compelling. A traditional working platform design commission typically costs between £800 and £2,500, depending on the consultant, the complexity, and the checking category. Turnaround is typically two to four weeks, sometimes longer during busy periods.
+        heading: "The Practical Case",
+        content: `The practical argument is about time. A platform design that starts three weeks earlier is finished three weeks earlier.
 
-The BRE470 Piling Mat Designer offers the same professional output at £299.99 per design, delivered instantly, available 24/7 from any device. The output is a standardised 5-section certificate with full step-by-step calculations and a database of 23 rigs pre-loaded with EN 996 data.
-
-For a piling contractor running multiple rigs across multiple sites, the savings are substantial — not just in design fees, but in programme time. A platform design that arrives three weeks faster means the rig mobilises three weeks earlier. On a project where the piling programme is on the critical path, that can be worth tens of thousands of pounds in prelims alone.`
+An early preliminary thickness lets the contractor price stone at tender stage, compare rigs and platform materials, and see quickly whether a site is likely to need a thick platform, reinforcement or ground improvement. Those conversations are better had before the rig is booked than the week before it arrives.`
       },
       {
         heading: "Quality and Accountability",
-        content: `Every design certificate is signed by David Miller, a Senior Chartered Temporary Works Design Engineer with over 25 years of experience in UK and international projects. The certificate includes a formal check certificate section, confirming that the design has been reviewed against the BRE470 methodology and the stated input parameters.
+        content: `The calculator is not a \"black box.\" Every calculation step is shown, every factor is identified, and every input is stated, so a designer or checker can follow the logic and challenge it.
 
-The tool is not a \"black box.\" Every calculation step is shown, every partial factor is identified, and every assumption is stated. A Category 2 design checker can review the output and verify the engineering logic without needing to repeat the calculation from scratch.`
+Accountability for a design sits with people, not software. A design pack — drawings, calculations and a working platform risk assessment — is issued only after an engineer has checked and approved the design. Each pack names the designer, the checker and the approver. Design packs cannot be bought online at present; contact Temporary Works Consulting Ltd to have a design reviewed.`
       },
       {
         heading: "Who Should Use It",
-        content: `The BRE470 Piling Mat Designer is designed for:
+        content: `The calculator is useful for:
 
-**Piling contractors** who need compliant platform designs quickly and cost-effectively.
+**Piling contractors** who want an early view of platform thickness for pricing and planning.
 
-**Temporary Works Coordinators** who need a formal design document to satisfy BS 5975 and CDM 2015 requirements.
+**Temporary Works Coordinators** who want to understand what drives the thickness in a design they are reviewing.
 
-**Principal Contractors** who need to demonstrate that working platforms have been properly designed before piling operations commence.
+**Site Agents and Project Managers** who want to start the design conversation before the programme is under pressure.
 
-**Site Agents and Project Managers** who need to keep the programme moving without compromising safety.
+Working platform design should not be a bottleneck, and it should never be skipped. A preliminary figure early in the job makes it easier to have a properly checked design in place before the rig arrives.
 
-Working platform design should not be a bottleneck. The engineering is well-established, the methodology is codified in BRE470, and the regulatory framework under CDM 2015 and BS 5975:2024 is clear. What has been missing is a fast, affordable, and transparent way to get from soil parameters to signed certificate. The BRE470 Piling Mat Designer closes that gap.
-
-The tool is live now at www.bre470pilingmatdesign.com. A free CPD presentation — \"BRE470 Compliance Made Simple\" — is also available for teams at www.bre470pilingmatdesign.com/cpd.`
+The calculator is at www.bre470pilingmatdesign.com. A CPD presentation — \"BRE470 Compliance Made Simple\" — is also available for teams at www.bre470pilingmatdesign.com/cpd.`
       }
     ]
   }

@@ -1,7 +1,7 @@
 {
   "name": "BRE470 Piling Mat Designer",
   "short_name": "BRE470",
-  "description": "Design & check your own piling mat bases in accordance with BR 470 (BRE 2004). One-off cost, share with all construction companies on your project.",
+  "description": "Free preliminary working platform thickness calculator based on the BR 470 method. Results are not checked by an engineer and are not a design.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1a1a1a",

@@ -61,9 +61,9 @@ export default function AdminDesigns() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight">Design Certificates</h1>
+        <h1 className="text-3xl font-heading font-bold tracking-tight">Designs</h1>
         <p className="text-muted-foreground mt-1">
-          All purchased BRE470 design certificates and their status
+          All submitted designs, with payment state and whether a certificate was generated before review existed
         </p>
       </div>
 
@@ -120,13 +120,13 @@ export default function AdminDesigns() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Certificate Ref</TableHead>
+                    <TableHead>Design Ref</TableHead>
                     <TableHead>Project</TableHead>
                     <TableHead>Client</TableHead>
                     <TableHead>User</TableHead>
                     <TableHead>Amount</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Certificate</TableHead>
+                    <TableHead>Legacy certificate</TableHead>
                     <TableHead>Created</TableHead>
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
@@ -176,7 +176,7 @@ export default function AdminDesigns() {
                             variant="default"
                             className="bg-blue-100 text-blue-800 hover:bg-blue-100"
                           >
-                            Issued
+                            Unverified
                           </Badge>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>

@@ -24,6 +24,7 @@ import AdminCpdRequests from "./pages/admin/AdminCpdRequests";
 import CpdSuccess from "./pages/CpdSuccess";
 import ForContractors from "./pages/ForContractors";
 import Partner from "./pages/Partner";
+import Engineering from "./pages/Engineering";
 
 function Router() {
   return (
@@ -43,6 +44,7 @@ function Router() {
       <Route path="/cpd-success" component={CpdSuccess} />
       <Route path="/for-contractors" component={ForContractors} />
       <Route path="/partner" component={Partner} />
+      <Route path="/engineering" component={Engineering} />
 
       {/* Admin routes — wrapped in AdminLayout with role check */}
       <Route path="/admin" nest>

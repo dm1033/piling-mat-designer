@@ -46,7 +46,7 @@ const LEARNING_OUTCOMES = [
   {
     icon: Calculator,
     title: "Practical Design Application",
-    description: "Walk through a live design example using the BRE470 Piling Mat Designer tool — from soil parameters to signed certificate.",
+    description: "Walk through a worked example using the BRE470 Piling Mat Designer calculator — from soil parameters to a preliminary thickness, and what an engineer then has to check.",
   },
   {
     icon: Target,
@@ -55,8 +55,8 @@ const LEARNING_OUTCOMES = [
   },
   {
     icon: Lightbulb,
-    title: "Cost & Programme Benefits",
-    description: "Understand how digital design tools reduce turnaround from weeks to minutes, cutting costs by 50-70% vs traditional consultancy.",
+    title: "Where Calculators Fit",
+    description: "Understand where a preliminary calculation helps with early planning, and why it does not replace a design that has been checked and approved.",
   },
   {
     icon: Award,
@@ -234,7 +234,7 @@ export default function CPD() {
           </h2>
           <p className="text-center text-muted-foreground mb-10 max-w-2xl mx-auto">
             This CPD presentation covers the essential knowledge every temporary works coordinator,
-            piling manager, and site agent needs for BRE470 compliant working platform design.
+            piling manager, and site agent needs for working platform design to BR 470.
           </p>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {LEARNING_OUTCOMES.map((outcome) => (
@@ -266,7 +266,7 @@ export default function CPD() {
             {[
               {
                 title: "Temporary Works Coordinators",
-                desc: "Understand the design methodology behind the certificates you approve. Know what to check and what questions to ask the designer.",
+                desc: "Understand the design methodology behind the designs you review. Know what to check and what questions to ask the designer.",
               },
               {
                 title: "Piling Managers & Supervisors",

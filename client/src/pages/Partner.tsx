@@ -58,10 +58,10 @@ export default function Partner() {
   const { user, isAuthenticated } = useAuth();
 
   useEffect(() => {
-    document.title = "Work With Us — BRE470 Working Platform Design for Piling Contractors | BRE470 Piling Mat Designer";
+    document.title = "Work With Us — Working Platform Calculator and Design Review | BRE470 Piling Mat Designer";
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
-      metaDesc.setAttribute("content", "Partner with Temporary Works Consulting Ltd for BRE470 working platform designs. £299.99 per signed certificate, instant delivery, 23 piling rigs pre-loaded. Contact David Miller.");
+      metaDesc.setAttribute("content", "Temporary Works Consulting Ltd: a free preliminary working platform calculator based on the BR 470 method, and design packs issued only after engineering review. Contact David Miller.");
     }
   }, []);
 
@@ -78,7 +78,7 @@ export default function Partner() {
               <span className="font-heading font-bold text-lg tracking-tight">BRE470</span>
             </div>
           </Link>
-          <nav className="flex items-center gap-2">
+          <nav className="flex items-center gap-2 min-w-0 overflow-x-auto ml-3">
             <Link href="/for-contractors">
               <Button variant="ghost" size="sm" className="text-sm">
                 <Building2 className="w-4 h-4 mr-1" /> For Contractors
@@ -111,11 +111,11 @@ export default function Partner() {
               <span className="text-sm font-medium text-primary">Work With Us</span>
             </div>
             <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight">
-              BRE470 Platform Designs
-              <span className="text-primary block mt-2">When You Need Them, Not When a Consultant Is Free</span>
+              Working Platform Designs
+              <span className="text-primary block mt-2">A Preliminary Figure Early, a Checked Design Before the Rig Arrives</span>
             </h1>
             <p className="text-lg sm:text-xl text-gray-300 mt-6 max-w-xl leading-relaxed">
-              I'm David Miller, Temporary Works Designer. I've built a tool that gives your site teams signed, BRE470-compliant design certificates in minutes — for £299.99 each.
+              I'm David Miller, Temporary Works Designer. I've built a free calculator that gives your site teams a preliminary platform thickness based on the BR 470 method. Results are not for construction until a design has been checked and approved by an engineer.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 mt-8">
               <a href="#contact">
@@ -140,26 +140,26 @@ export default function Partner() {
         <div className="container">
           <div className="max-w-3xl mx-auto">
             <h2 className="font-heading text-3xl font-bold mb-6">
-              The Service That Solves Your Platform Design Problem
+              What the Calculator Is, and What It Is Not
             </h2>
             <div className="prose prose-lg text-muted-foreground space-y-4">
               <p className="text-lg leading-relaxed">
-                I'm writing to introduce a service that solves a problem your site teams deal with on almost every piling project — getting a compliant working platform design without the 2–4 week wait and the £2,000+ consultancy fee.
+                Your site teams face the same question on almost every piling project: roughly how thick does the working platform need to be, and how soon can the design be done?
               </p>
               <p className="text-lg leading-relaxed">
-                <strong className="text-foreground">The BRE470 Piling Mat Designer</strong> is an online design tool I've built specifically for the UK piling and ground improvement industry. It produces fully certified working platform designs to BRE470 (Appendix A methodology), complete with:
+                <strong className="text-foreground">The BRE470 Piling Mat Designer</strong> is an online calculator I've built for the UK piling and ground improvement industry. It gives a preliminary answer to the first question and a clear starting point for the second. It is not a design and its results are not checked. It provides:
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
-              <FeatureItem icon={<FileCheck className="w-5 h-5" />} text="Interpretive design calculations for cohesive and granular subgrades" />
-              <FeatureItem icon={<Calculator className="w-5 h-5" />} text="Platform thickness determination for your specific rig and ground conditions" />
-              <FeatureItem icon={<Award className="w-5 h-5" />} text="A signed design certificate with unique reference number" />
-              <FeatureItem icon={<Shield className="w-5 h-5" />} text="Full compliance with BS 5975:2024 and CDM 2015 requirements" />
+              <FeatureItem icon={<FileCheck className="w-5 h-5" />} text="Calculations for cohesive and granular subgrades, based on the BR 470 method" />
+              <FeatureItem icon={<Calculator className="w-5 h-5" />} text="A preliminary platform thickness for your rig loading and ground conditions" />
+              <FeatureItem icon={<Award className="w-5 h-5" />} text="Every calculation step shown, so a designer can follow and challenge it" />
+              <FeatureItem icon={<Shield className="w-5 h-5" />} text="Out-of-range inputs refused with the reason, rather than given a thickness" />
             </div>
             <div className="mt-8 p-6 rounded-xl bg-primary/5 border border-primary/20">
               <p className="text-lg">
-                <strong className="text-primary text-2xl font-heading">Each design costs £299.99</strong>
-                <span className="text-muted-foreground ml-2">— a fraction of traditional consultancy fees — and the certificate is issued immediately after payment. No waiting. No back-and-forth. Your TWC gets a document they can check and approve the same day.</span>
+                <strong className="text-primary text-2xl font-heading">Design packs follow engineering review</strong>
+                <span className="text-muted-foreground ml-2">— a design pack is issued only after an engineer has checked and approved the design. Design packs cannot be bought online at present. Contact me to have a design reviewed.</span>
               </p>
             </div>
           </div>
@@ -172,18 +172,18 @@ export default function Partner() {
           <div className="max-w-3xl mx-auto">
             <h2 className="font-heading text-3xl font-bold mb-4">How It Works</h2>
             <p className="text-lg text-muted-foreground mb-8 leading-relaxed">
-              Your site team enters the rig type, outrigger loads, ground conditions, and platform material. The tool runs the BRE470 Appendix A calculation and produces a design certificate signed by me — David Miller, Temporary Works Designer with over 25 years of experience in UK temporary works, including piling platforms, crane bases, and excavation support.
+              Your site team enters the rig's track dimensions and load-case pressures, the ground conditions and the platform material. The calculator shows the calculation and a preliminary thickness. A design is then reviewed by an engineer before any pack is issued.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <StepCard number={1} title="Enter Parameters" description="Select rig, enter ground conditions, choose platform material. 2 minutes." />
-              <StepCard number={2} title="Review Calculation" description="See the full BRE470 Appendix A calculation before you pay." />
-              <StepCard number={3} title="Get Certificate" description="Pay £299.99, receive your signed certificate instantly." />
+              <StepCard number={1} title="Enter Parameters" description="Enter the rig loading, ground conditions and platform material." />
+              <StepCard number={2} title="Review Calculation" description="See every calculation step and a preliminary thickness, marked not for construction." />
+              <StepCard number={3} title="Ask for a Review" description="Contact me to have the design reviewed. A pack is issued only once it has been checked and approved." />
             </div>
             <div className="text-center mt-8">
               <Link href="/calculator?demo=true">
                 <Button variant="outline" size="lg" className="gap-2">
                   <Calculator className="w-5 h-5" />
-                  Start Designing Free — No Login Required
+                  Open the Calculator — No Login Required
                 </Button>
               </Link>
             </div>
@@ -197,28 +197,28 @@ export default function Partner() {
           <div className="max-w-3xl mx-auto">
             <h2 className="font-heading text-3xl font-bold mb-4">Why This Matters to Your Business</h2>
             <p className="text-lg text-muted-foreground mb-8 leading-relaxed">
-              Every piling contractor knows the scenario: mobilisation is next week, the platform design hasn't been done, and the TWC is asking questions. Traditional consultancy takes weeks and costs thousands. This tool closes that gap.
+              Every piling contractor knows the scenario: mobilisation is next week, the platform design hasn't been done, and the TWC is asking questions. An early preliminary figure helps you start the design conversation sooner.
             </p>
             <div className="space-y-4">
               <BenefitRow
                 icon={<PoundSterling className="w-5 h-5" />}
                 title="Your contracts team"
-                description="can budget a fixed £299.99 per platform design — no surprise invoices, no consultancy retainers."
+                description="can price stone on a preliminary thickness while the design is being done."
               />
               <BenefitRow
                 icon={<Clock className="w-5 h-5" />}
                 title="Your site agents"
-                description="can commission a design the day they need it — no waiting for consultants to respond."
+                description="can run a calculation the day the question comes up, and see every step."
               />
               <BenefitRow
                 icon={<FileCheck className="w-5 h-5" />}
                 title="Your TWC"
-                description="gets a properly documented certificate to review — consistent format, every time, with full audit trail."
+                description="gets a consistent record to review: inputs, calculation and, on an issued pack, the named designer, checker and approver."
               />
               <BenefitRow
                 icon={<Zap className="w-5 h-5" />}
                 title="Your programme"
-                description="stays on track — platform designs no longer hold up rig mobilisation."
+                description="benefits from the design being started earlier."
               />
             </div>
           </div>
@@ -258,7 +258,7 @@ export default function Partner() {
               Built for UK Piling & Ground Improvement Specialists
             </h2>
             <p className="text-muted-foreground text-center mb-8 text-lg">
-              The tool is designed for the companies that need working platform designs on every project.
+              For the companies that need a working platform on every project.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {PARTNER_COMPANIES.map((company) => (
@@ -274,7 +274,7 @@ export default function Partner() {
               ))}
             </div>
             <p className="text-sm text-muted-foreground text-center mt-6">
-              Whether you're a specialist piling contractor or a principal contractor with an in-house piling division, the tool works for your team.
+              Whether you're a specialist piling contractor or a principal contractor with an in-house piling division, the calculator is free for your team to use.
             </p>
           </div>
         </div>
@@ -286,7 +286,7 @@ export default function Partner() {
           <div className="max-w-3xl mx-auto">
             <h2 className="font-heading text-3xl font-bold mb-4">Next Step</h2>
             <p className="text-lg text-muted-foreground leading-relaxed mb-8">
-              I'd welcome 15 minutes of your time to walk you through the tool and discuss how it fits your current platform design workflow. I'm available by phone, Teams, or email — whichever suits. Alternatively, your team can start using the tool immediately.
+              I'd welcome 15 minutes of your time to walk you through the tool and discuss how it fits your current platform design workflow. I'm available by phone, Teams, or email — whichever suits. Alternatively, your team can try the free calculator now.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Card className="border-2 border-primary/30 hover:shadow-lg transition-shadow">
@@ -321,21 +321,21 @@ export default function Partner() {
                   </div>
                   <h3 className="font-heading text-lg font-bold mb-2">Start Using It Now</h3>
                   <p className="text-sm text-muted-foreground mb-4">
-                    No demo needed? Your team can try the free calculator right now and purchase a design when they're ready.
+                    No demo needed? Your team can try the free calculator right now. Results are preliminary and not for construction.
                   </p>
                   <div className="space-y-2">
                     <Link href="/calculator">
                       <Button className="w-full gap-2">
                         <Calculator className="w-4 h-4" />
-                        Start a Design
+                        Open the Calculator
                       </Button>
                     </Link>
-                    <Link href="/calculator?demo=true">
+                    <a href="mailto:temporaryworksconsultingltd@outlook.com?subject=BRE470%20Design%20Review" className="block">
                       <Button variant="outline" className="w-full gap-2">
-                        <Globe className="w-4 h-4" />
-                        Design Free
+                        <Mail className="w-4 h-4" />
+                        Ask for a Design Review
                       </Button>
-                    </Link>
+                    </a>
                   </div>
                 </CardContent>
               </Card>
@@ -361,7 +361,7 @@ export default function Partner() {
                   </div>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Over 25 years of experience in UK temporary works design, including piling platforms, crane bases, excavation support, and falsework. Every design certificate is personally signed and carries professional accountability.
+                  Over 25 years of experience in UK temporary works design, including piling platforms, crane bases, excavation support, and falsework.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
                   <div className="p-3 rounded-lg bg-muted/50">
@@ -369,12 +369,12 @@ export default function Partner() {
                     <div className="text-xs text-muted-foreground">Years Experience</div>
                   </div>
                   <div className="p-3 rounded-lg bg-muted/50">
-                    <div className="text-2xl font-heading font-bold text-primary">23</div>
-                    <div className="text-xs text-muted-foreground">Piling Rigs Pre-loaded</div>
+                    <div className="text-2xl font-heading font-bold text-primary">Free</div>
+                    <div className="text-xs text-muted-foreground">Preliminary Calculator</div>
                   </div>
                   <div className="p-3 rounded-lg bg-muted/50">
-                    <div className="text-2xl font-heading font-bold text-primary">£299.99</div>
-                    <div className="text-xs text-muted-foreground">Per Design Certificate</div>
+                    <div className="text-2xl font-heading font-bold text-primary">Reviewed</div>
+                    <div className="text-xs text-muted-foreground">Before Any Pack Is Issued</div>
                   </div>
                 </div>
               </CardContent>
@@ -387,10 +387,10 @@ export default function Partner() {
       <section className="py-20 bg-primary text-primary-foreground">
         <div className="container text-center">
           <h2 className="font-heading text-3xl sm:text-4xl font-bold">
-            Ready to Streamline Your Platform Designs?
+            Start the Platform Design Earlier
           </h2>
           <p className="text-lg mt-4 max-w-xl mx-auto opacity-90">
-            £299.99 per design. Signed certificate. BRE470 compliant. Instant delivery.
+            Free preliminary calculator. Design packs issued only after engineering review.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
             <a href="mailto:temporaryworksconsultingltd@outlook.com?subject=BRE470%20Partnership%20Enquiry">
@@ -402,7 +402,7 @@ export default function Partner() {
             <Link href="/calculator">
               <Button size="lg" variant="outline" className="h-14 px-8 text-lg font-heading border-white/30 text-white hover:bg-white/10 gap-2">
                 <Calculator className="w-5 h-5" />
-                Start a Design Now
+                Open the Calculator
               </Button>
             </Link>
           </div>

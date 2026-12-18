@@ -211,3 +211,24 @@ describe("rig-database", () => {
     });
   });
 });
+
+describe("what the table's pressures actually are", () => {
+  // Pins the finding that led the calculator to stop pre-filling pressures.
+  // If these fail because real rig loading data has replaced the table, that
+  // is the moment to decide, deliberately, whether pre-filling may return.
+  it("q1k is the rig's weight spread evenly over both tracks, for every rig", async () => {
+    const { PILING_RIGS } = await import("./rig-database");
+    for (const rig of PILING_RIGS) {
+      const meanStatic = (rig.operatingWeight * 9.81) / (2 * rig.W * rig.L1);
+      expect(rig.q1k / meanStatic, `${rig.manufacturer} ${rig.model}`).toBeGreaterThan(0.95);
+      expect(rig.q1k / meanStatic, `${rig.manufacturer} ${rig.model}`).toBeLessThan(1.1);
+    }
+  });
+
+  it("q2k is a near-constant multiple of q1k rather than a separate load case", async () => {
+    const { PILING_RIGS } = await import("./rig-database");
+    const ratios = PILING_RIGS.map(r => r.q2k / r.q1k);
+    expect(Math.min(...ratios)).toBeGreaterThan(1.3);
+    expect(Math.max(...ratios)).toBeLessThan(1.55);
+  });
+});

@@ -204,8 +204,19 @@ function AdminLayoutContent({
               })}
             </SidebarMenu>
 
-            {/* Back to site link */}
+            {/* Engineering sign-off lives outside the admin area: admins can
+                read it and manage grants, but being an admin signs nothing. */}
             <div className="px-3 mt-6">
+              <a href="/engineering">
+                <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground">
+                  <Shield className="w-4 h-4" />
+                  {!isCollapsed && <span>Engineering sign-off</span>}
+                </Button>
+              </a>
+            </div>
+
+            {/* Back to site link */}
+            <div className="px-3 mt-2">
               <a href="/">
                 <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground">
                   <ArrowLeft className="w-4 h-4" />

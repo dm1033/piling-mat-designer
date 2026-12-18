@@ -7,6 +7,14 @@ import { notifyOwner } from "./_core/notification";
 import { PRODUCT, CPD_PRODUCT, CERTIFICATE, formatPrice } from "./products";
 import Stripe from "stripe";
 import { z } from "zod";
+import { validateAndCalculate } from "./validation";
+import { TRPCError } from "@trpc/server";
+import { isPaidDesignCheckoutOpen, PAID_DESIGN_CHECKOUT_CLOSED_MESSAGE } from "./issuance-hold";
+import { issueStateOf } from "./issue-state";
+import { engineeringRouter } from "./assurance/router";
+import { optionalDb, requireDb } from "./assurance/db";
+import { createRevision } from "./assurance/revisions";
+import { currentIssuedDocument, downloadIssuedDocument } from "./assurance/issuance";
 
 const getStripe = () => {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -37,6 +45,8 @@ export const appRouter = router({
       priceGBP: PRODUCT.priceGBP,
       priceFormatted: formatPrice(PRODUCT.priceGBP),
       certificate: CERTIFICATE,
+      // The client hides the purchase form when this is false.
+      checkoutOpen: isPaidDesignCheckoutOpen(),
     })),
 
     /** Create a Stripe checkout session for a design purchase */
@@ -45,11 +55,17 @@ export const appRouter = router({
         projectName: z.string().min(1, "Project name is required"),
         siteLocation: z.string().optional(),
         clientName: z.string().optional(),
-        calculationInputs: z.any(),
-        calculationResult: z.any(),
+        calculationInputs: z.unknown(),
+        calculationResult: z.unknown().optional(), // Legacy clients only; never trusted
         promotionCodeId: z.string().optional(), // Stripe promotion code ID (e.g. promo_xxx)
       }))
       .mutation(async ({ ctx, input }) => {
+        const validated = validateAndCalculate(input.calculationInputs);
+        // Checked after validation so a refused design is always reported as
+        // refused, whether or not checkout happens to be open.
+        if (!isPaidDesignCheckoutOpen()) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: PAID_DESIGN_CHECKOUT_CLOSED_MESSAGE });
+        }
         const stripe = getStripe();
         const origin = ctx.req.headers.origin || ctx.req.headers.referer || "http://localhost:3000";
 
@@ -64,8 +80,18 @@ export const appRouter = router({
           projectName: input.projectName,
           siteLocation: input.siteLocation || undefined,
           clientName: input.clientName || undefined,
-          calculationInputs: input.calculationInputs,
-          calculationResult: input.calculationResult,
+          calculationInputs: validated.inputs,
+          calculationResult: validated.result,
+        });
+
+        // Revision 1: the customer's submission as the server validated and
+        // calculated it, written once. Engineering sign-off is made against
+        // revisions, never against the design row.
+        await createRevision(await requireDb(), ctx.user, {
+          designId,
+          rawInputs: validated.inputs,
+          reason: "Submitted by customer",
+          requireDesignerGrant: false,
         });
 
         // Create Stripe checkout session — card + PayPal
@@ -131,6 +157,7 @@ export const appRouter = router({
         clientName: d.clientName,
         paymentStatus: d.paymentStatus,
         certificateIssued: d.certificateIssued,
+        issueState: issueStateOf(d),
         createdAt: d.createdAt,
       }));
     }),
@@ -141,11 +168,30 @@ export const appRouter = router({
       .query(async ({ ctx, input }) => {
         const design = await getDesignById(input.designId, ctx.user.id);
         if (!design) throw new Error("Design not found");
-        if (design.paymentStatus !== "completed") throw new Error("Payment not completed");
+        if (design.paymentStatus === "pending") throw new Error("Payment not completed");
+        // With no database there is no stored document to find, and the state
+        // falls back to "not issued".
+        const db = await optionalDb();
+        const document = db ? await currentIssuedDocument(db, design.id) : undefined;
         return {
           ...design,
           certificate: CERTIFICATE,
+          // The client must not present anything as a certificate unless this is "issued".
+          issueState: issueStateOf(design, Boolean(document)),
+          issuedDocument: document ? { sha256: document.sha256, issuedAt: document.issuedAt, byteLength: document.byteLength } : null,
         };
+      }),
+
+    /**
+     * The document issued for the current revision, exactly as stored. There
+     * is nothing to download while issuance is held, and nothing is ever
+     * rendered here.
+     */
+    download: protectedProcedure
+      .input(z.object({ designId: z.number().int() }))
+      .mutation(async ({ ctx, input }) => {
+        const doc = await downloadIssuedDocument(await requireDb(), ctx.user, input);
+        return { filename: `design-pack-${input.designId}.pdf`, sha256: doc.sha256, issuedAt: doc.issuedAt, pdfBase64: doc.bytes.toString("base64") };
       }),
 
     /** Count total paid designs for the current user */
@@ -153,51 +199,6 @@ export const appRouter = router({
       const count = await countUserDesigns(ctx.user.id);
       return { count };
     }),
-
-    /** Download the official PDF pack for a paid design (base64) */
-    downloadPack: protectedProcedure
-      .input(z.object({ designId: z.number() }))
-      .mutation(async ({ ctx, input }) => {
-        const design = await getDesignById(input.designId, ctx.user.id);
-        if (!design) throw new Error("Design not found");
-        if (design.paymentStatus !== "completed") throw new Error("Payment not completed");
-
-        const { generateDesignPackPdf } = await import("./pdf");
-        const pdf = await generateDesignPackPdf(design);
-        return {
-          filename: `${design.certificateRef}-Design-Pack.pdf`,
-          base64: pdf.toString("base64"),
-        };
-      }),
-
-    /** Re-send the official PDF pack email for a paid design */
-    resendPack: protectedProcedure
-      .input(z.object({ designId: z.number() }))
-      .mutation(async ({ ctx, input }) => {
-        const design = await getDesignById(input.designId, ctx.user.id);
-        if (!design) throw new Error("Design not found");
-        if (design.paymentStatus !== "completed") throw new Error("Payment not completed");
-
-        const to = design.customerEmail || ctx.user.email || "";
-        if (!to) throw new Error("No email address on record for this design");
-
-        const { generateDesignPackPdf } = await import("./pdf");
-        const { sendDesignPackEmail } = await import("./email");
-        const { updateDesignPackDelivery } = await import("./db");
-
-        const pdf = await generateDesignPackPdf(design);
-        const outcome = await sendDesignPackEmail(to, design, pdf);
-        await updateDesignPackDelivery(design.id, outcome.sent ? "sent" : "manual", outcome.error);
-
-        if (!outcome.sent) {
-          await notifyOwner({
-            title: `Design pack resend NEEDS MANUAL SENDING — ${design.certificateRef}`,
-            content: `Customer requested a resend to ${to} but automatic email is unavailable (${outcome.error}). Send manually from the admin panel (design #${design.id}).`,
-          }).catch(() => {});
-        }
-
-        return { sent: outcome.sent, email: to };
-      }),
   }),
 
   // CPD presentation requests (now paid at £19.99)
@@ -363,6 +364,9 @@ export const appRouter = router({
         } as const;
       }),
   }),
+
+  // Engineering sign-off: grants, revisions, sign-offs, audit, legacy report
+  engineering: engineeringRouter,
 
   // Admin panel procedures (role === 'admin' only)
   admin: router({

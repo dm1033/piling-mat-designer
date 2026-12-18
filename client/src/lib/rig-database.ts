@@ -9,8 +9,16 @@
  * - q1k (Case 1): Operator unlikely to aid recovery (travelling, crane mode, lifting)
  * - q2k (Case 2): Operator can control load (drilling, extracting)
  * - EN 996 ground bearing pressures are calculated from operating weight / (2 × W × L)
- * - Values are conservative estimates from manufacturer data sheets
  * - Always verify against the specific rig's EN 996 data sheet for the actual configuration
+ *
+ * ASSURANCE NOTE. For all 23 rigs, q1k is within 7% of operating weight
+ * divided by total track contact area, and q2k is 1.36 to 1.50 times q1k.
+ * They are the rig's weight spread evenly over both tracks with a uniform
+ * uplift, not loading for particular operations, and they are a lower bound
+ * on what a working rig exerts. An earlier version of this note called them
+ * conservative estimates; they are not. The calculator no longer fills its
+ * pressure fields from q1k and q2k. The values are kept only so the table can
+ * be compared against real rig loading data when that is obtained.
  */
 
 export interface PilingRig {
