@@ -2,20 +2,12 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, adminProcedure, router } from "./_core/trpc";
-import { createDesign, generateCertificateRef, getUserDesigns, getDesignById, countUserDesigns, getAllUsers, getAllDesigns, getDesignByIdAdmin, getAdminStats, createCpdRequest, getAllCpdRequests, updateCpdRequestStatus, updateCpdStripeSession, getCpdRequestById } from "./db";
-import { notifyOwner } from "./_core/notification";
+import { createDesign, linkSession, generateCertificateRef, getUserDesigns, getDesignById, countUserDesigns, getAllUsers, getAllDesigns, getDesignByIdAdmin, getAdminStats, createCpdRequest, getAllCpdRequests, updateCpdRequestStatus, updateCpdStripeSession, getCpdRequestById } from "./db";
+import { getStripe, paymentsConfigured } from "./stripe";
+import { publicOrigin } from "./_core/origin";
 import { PRODUCT, CPD_PRODUCT, CERTIFICATE, formatPrice } from "./products";
 import Stripe from "stripe";
 import { z } from "zod";
-
-const getStripe = () => {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) throw new Error("Stripe not configured");
-  return new Stripe(key, { apiVersion: "2025-04-30.basil" as any });
-};
-
-/** Payment methods: card (inc. Google Pay / Apple Pay) + PayPal */
-const PAYMENT_METHODS: Stripe.Checkout.SessionCreateParams.PaymentMethodType[] = ["card", "paypal"];
 
 export const appRouter = router({
   system: systemRouter,
@@ -32,6 +24,7 @@ export const appRouter = router({
   design: router({
     /** Get product info (price, description) — public */
     product: publicProcedure.query(() => ({
+      available: paymentsConfigured(),
       name: PRODUCT.name,
       description: PRODUCT.description,
       priceGBP: PRODUCT.priceGBP,
@@ -42,19 +35,20 @@ export const appRouter = router({
     /** Create a Stripe checkout session for a design purchase */
     createCheckout: protectedProcedure
       .input(z.object({
-        projectName: z.string().min(1, "Project name is required"),
-        siteLocation: z.string().optional(),
-        clientName: z.string().optional(),
+        requestId: z.uuid(),
+        projectName: z.string().trim().min(1, "Project name is required").max(256),
+        siteLocation: z.string().max(256).optional(),
+        clientName: z.string().max(256).optional(),
         calculationInputs: z.any(),
         calculationResult: z.any(),
         promotionCodeId: z.string().optional(), // Stripe promotion code ID (e.g. promo_xxx)
       }))
       .mutation(async ({ ctx, input }) => {
         const stripe = getStripe();
-        const origin = ctx.req.headers.origin || ctx.req.headers.referer || "http://localhost:3000";
+        const origin = publicOrigin();
 
         // Generate a unique certificate reference
-        const certificateRef = await generateCertificateRef();
+        const certificateRef = generateCertificateRef(ctx.user.id, input);
 
         // Create the design record (pending payment)
         const designId = await createDesign({
@@ -71,14 +65,13 @@ export const appRouter = router({
         // Create Stripe checkout session — card + PayPal
         const session = await stripe.checkout.sessions.create({
           mode: "payment",
-          payment_method_types: PAYMENT_METHODS,
           line_items: [
             {
               price_data: {
                 currency: PRODUCT.currency,
                 product_data: {
                   name: PRODUCT.name,
-                  description: `Certificate Ref: ${certificateRef} — ${input.projectName}`,
+                  description: `Engineering review — ${certificateRef}. Payment alone does not issue a pack.`,
                 },
                 unit_amount: PRODUCT.priceGBP,
               },
@@ -90,9 +83,6 @@ export const appRouter = router({
             user_id: ctx.user.id.toString(),
             design_id: designId.toString(),
             certificate_ref: certificateRef,
-            project_name: input.projectName,
-            customer_email: ctx.user.email || "",
-            customer_name: ctx.user.name || "",
             purchase_type: "design",
           },
           customer_email: ctx.user.email || undefined,
@@ -100,19 +90,11 @@ export const appRouter = router({
           ...(input.promotionCodeId
             ? { discounts: [{ promotion_code: input.promotionCodeId }] }
             : { allow_promotion_codes: true }),
-          success_url: `${origin}/payment-success?session_id={CHECKOUT_SESSION_ID}&design_id=${designId}`,
+          success_url: `${origin}/payment-success?design_id=${designId}`,
           cancel_url: `${origin}/calculator?cancelled=true`,
-        });
-
-        // Update design with session ID
-        const { getDb } = await import("./db");
-        const { designs } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
-        const db = await getDb();
-        if (db) {
-          await db.update(designs).set({ stripeSessionId: session.id }).where(eq(designs.id, designId));
-        }
-
+        }, { idempotencyKey: "review-" + certificateRef });
+        if (!session.url) throw new Error("Checkout link unavailable");
+        await linkSession(designId, session.id);
         return {
           checkoutUrl: session.url,
           designId,
@@ -154,50 +136,6 @@ export const appRouter = router({
       return { count };
     }),
 
-    /** Download the official PDF pack for a paid design (base64) */
-    downloadPack: protectedProcedure
-      .input(z.object({ designId: z.number() }))
-      .mutation(async ({ ctx, input }) => {
-        const design = await getDesignById(input.designId, ctx.user.id);
-        if (!design) throw new Error("Design not found");
-        if (design.paymentStatus !== "completed") throw new Error("Payment not completed");
-
-        const { generateDesignPackPdf } = await import("./pdf");
-        const pdf = await generateDesignPackPdf(design);
-        return {
-          filename: `${design.certificateRef}-Design-Pack.pdf`,
-          base64: pdf.toString("base64"),
-        };
-      }),
-
-    /** Re-send the official PDF pack email for a paid design */
-    resendPack: protectedProcedure
-      .input(z.object({ designId: z.number() }))
-      .mutation(async ({ ctx, input }) => {
-        const design = await getDesignById(input.designId, ctx.user.id);
-        if (!design) throw new Error("Design not found");
-        if (design.paymentStatus !== "completed") throw new Error("Payment not completed");
-
-        const to = design.customerEmail || ctx.user.email || "";
-        if (!to) throw new Error("No email address on record for this design");
-
-        const { generateDesignPackPdf } = await import("./pdf");
-        const { sendDesignPackEmail } = await import("./email");
-        const { updateDesignPackDelivery } = await import("./db");
-
-        const pdf = await generateDesignPackPdf(design);
-        const outcome = await sendDesignPackEmail(to, design, pdf);
-        await updateDesignPackDelivery(design.id, outcome.sent ? "sent" : "manual", outcome.error);
-
-        if (!outcome.sent) {
-          await notifyOwner({
-            title: `Design pack resend NEEDS MANUAL SENDING — ${design.certificateRef}`,
-            content: `Customer requested a resend to ${to} but automatic email is unavailable (${outcome.error}). Send manually from the admin panel (design #${design.id}).`,
-          }).catch(() => {});
-        }
-
-        return { sent: outcome.sent, email: to };
-      }),
   }),
 
   // CPD presentation requests (now paid at £19.99)
@@ -222,7 +160,6 @@ export const appRouter = router({
         attendees: z.string().optional(),
         format: z.enum(["online", "in-person", "either"]).default("either"),
         additionalNotes: z.string().optional(),
-        origin: z.string().optional(),
         promotionCodeId: z.string().optional(), // Stripe promotion code ID
       }))
       .mutation(async ({ ctx, input }) => {
@@ -241,16 +178,15 @@ export const appRouter = router({
 
         // Create Stripe checkout session for CPD — card + PayPal
         const stripe = getStripe();
-        const origin = input.origin || ctx.req.headers.origin || ctx.req.headers.referer || "http://localhost:3000";
+        const origin = publicOrigin();
 
         const session = await stripe.checkout.sessions.create({
           mode: "payment",
-          payment_method_types: PAYMENT_METHODS,
           line_items: [
             {
               price_data: {
                 currency: CPD_PRODUCT.currency,
-                product: "prod_UJlssoKDZReiDK",
+                product_data: {name: CPD_PRODUCT.name},
                 unit_amount: CPD_PRODUCT.priceGBP,
               },
               quantity: 1,
@@ -259,9 +195,6 @@ export const appRouter = router({
           customer_email: input.email,
           metadata: {
             cpd_request_id: id.toString(),
-            contact_name: input.contactName,
-            company_name: input.companyName,
-            customer_email: input.email,
             purchase_type: "cpd",
           },
           // If a validated promo code was provided, apply it; otherwise allow manual entry at checkout
@@ -283,10 +216,10 @@ export const appRouter = router({
 
     /** Get a CPD request by ID (for success page) */
     get: publicProcedure
-      .input(z.object({ cpdId: z.number() }))
+      .input(z.object({ cpdId: z.number(), sessionId: z.string().min(1) }))
       .query(async ({ input }) => {
         const cpd = await getCpdRequestById(input.cpdId);
-        if (!cpd) throw new Error("CPD request not found");
+        if (!cpd || cpd.stripeSessionId !== input.sessionId) throw new Error("CPD request not found");
         return {
           id: cpd.id,
           contactName: cpd.contactName,
@@ -313,7 +246,7 @@ export const appRouter = router({
           code: input.code,
           active: true,
           limit: 1,
-          expand: ["data.coupon"],
+          expand: ["data.promotion.coupon"],
         });
 
         if (promoCodes.data.length === 0) {

@@ -118,7 +118,6 @@ export default function CPD() {
     }
     submitMutation.mutate({
       ...form,
-      origin: window.location.origin,
       promotionCodeId: appliedPromo?.promotionCodeId,
     });
   };

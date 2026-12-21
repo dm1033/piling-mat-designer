@@ -36,7 +36,11 @@ function formatDateGB(d: Date | string | null | undefined): string {
 }
 
 /** Generate the full design pack as a Buffer. */
-export async function generateDesignPackPdf(design: Design): Promise<Buffer> {
+export async function generateDesignPackPdf(_design: Design): Promise<Buffer> {
+  throw new Error("Issuance disabled pending engineering review");
+}
+
+async function renderDesignPack(design: Design): Promise<Buffer> {
   const inputs = (design.calculationInputs || {}) as any;
   const result = (design.calculationResult || {}) as any;
   const issuedDate = formatDateGB(design.certificateIssuedAt || design.createdAt);

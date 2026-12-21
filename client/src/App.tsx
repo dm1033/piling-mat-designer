@@ -4,26 +4,26 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { lazy, Suspense } from "react";
 import Home from "./pages/Home";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
-import Calculator from "./pages/Calculator";
-import Reference from "./pages/Reference";
-import PaymentSuccess from "./pages/PaymentSuccess";
-import Account from "./pages/Account";
-import Redeem from "./pages/Redeem";
-import Certificate from "./pages/Certificate";
-import AdminLayout from "./pages/admin/AdminLayout";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminUsers from "./pages/admin/AdminUsers";
-import AdminDesigns from "./pages/admin/AdminDesigns";
-import AdminDesignDetail from "./pages/admin/AdminDesignDetail";
-import Blog from "./pages/Blog";
-import BlogArticle from "./pages/BlogArticle";
-import CPD from "./pages/CPD";
-import AdminCpdRequests from "./pages/admin/AdminCpdRequests";
-import CpdSuccess from "./pages/CpdSuccess";
-import ForContractors from "./pages/ForContractors";
-import Partner from "./pages/Partner";
+const Calculator = lazy(() => import("./pages/Calculator"));
+const Reference = lazy(() => import("./pages/Reference"));
+const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
+const Account = lazy(() => import("./pages/Account"));
+const Redeem = lazy(() => import("./pages/Redeem"));
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminDesigns = lazy(() => import("./pages/admin/AdminDesigns"));
+const AdminDesignDetail = lazy(() => import("./pages/admin/AdminDesignDetail"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogArticle = lazy(() => import("./pages/BlogArticle"));
+const CPD = lazy(() => import("./pages/CPD"));
+const AdminCpdRequests = lazy(() => import("./pages/admin/AdminCpdRequests"));
+const CpdSuccess = lazy(() => import("./pages/CpdSuccess"));
+const ForContractors = lazy(() => import("./pages/ForContractors"));
+const Partner = lazy(() => import("./pages/Partner"));
 
 function Router() {
   return (
@@ -35,7 +35,6 @@ function Router() {
       <Route path="/payment-success" component={PaymentSuccess} />
       <Route path="/account" component={Account} />
       <Route path="/my-designs" component={Account} />
-      <Route path="/certificate/:id" component={Certificate} />
       <Route path="/redeem" component={Redeem} />
       <Route path="/blog" component={Blog} />
       <Route path="/blog/:slug" component={BlogArticle} />
@@ -70,7 +69,15 @@ function App() {
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster />
-          <Router />
+          <Suspense
+            fallback={
+              <p role="status" className="p-8">
+                Loading…
+              </p>
+            }
+          >
+            <Router />
+          </Suspense>
           <PwaInstallPrompt />
         </TooltipProvider>
       </ThemeProvider>
