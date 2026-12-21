@@ -29,7 +29,11 @@ export default function ReviewCheckout({
   const enabled = product.data?.available;
   const action = "Submit for engineering review — £" + (price / 100).toFixed(2);
   return (
-    <section id="review" className="rounded-lg border bg-white p-5 space-y-4">
+    <section
+      id="review"
+      tabIndex={-1}
+      className="rounded-lg border bg-white p-5 space-y-4"
+    >
       <h2 className="text-xl font-bold">Engineering review</h2>
       <p>{REVIEW_NOTICE}</p>
       {loading || product.isLoading ? (

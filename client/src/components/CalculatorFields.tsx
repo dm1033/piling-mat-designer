@@ -1,3 +1,4 @@
+import type { Refusal } from "@shared/bre470-calc";
 import type {
   CalculatorForm,
   NumericKey,
@@ -29,9 +30,11 @@ function FieldSet({
 export default function CalculatorFields({
   form,
   update,
+  problem,
 }: {
   form: CalculatorForm;
   update: UpdateForm;
+  problem: Refusal | null;
 }) {
   const field = (
     key: NumericKey,
@@ -54,12 +57,24 @@ export default function CalculatorFields({
           autoComplete="off"
           spellCheck={false}
           maxLength={24}
-          aria-describedby={hint ? key + "-hint" : undefined}
+          aria-invalid={problem?.field === key || undefined}
+          aria-describedby={
+            problem?.field === key
+              ? key + "-problem"
+              : hint
+                ? key + "-hint"
+                : undefined
+          }
           value={form[key]}
           onChange={e => update({ [key]: e.target.value })}
         />
         <span aria-hidden>{unit}</span>
       </div>
+      {problem?.field === key && (
+        <p className="calc-error" id={key + "-problem"}>
+          {problem.reason}
+        </p>
+      )}
       {hint && (
         <p id={key + "-hint"} className="text-sm text-slate-600">
           {hint}
@@ -77,6 +92,8 @@ export default function CalculatorFields({
       </label>
       <select
         id={key}
+        aria-invalid={problem?.field === key || undefined}
+        aria-describedby={problem?.field === key ? key + "-problem" : undefined}
         className="calc-control"
         value={form[key]}
         onChange={e => update({ [key]: e.target.value })}
@@ -85,6 +102,11 @@ export default function CalculatorFields({
         <option value="no">No</option>
         <option value="yes">Yes</option>
       </select>
+      {problem?.field === key && (
+        <p className="calc-error" id={key + "-problem"}>
+          {problem.reason}
+        </p>
+      )}
     </div>
   );
   return (

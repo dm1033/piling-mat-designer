@@ -30,7 +30,10 @@ export default function AuditTrail({ result }: { result: DesignResult }) {
                 <div key={i} className="py-3 text-sm min-w-0">
                   <dt className="flex flex-wrap justify-between gap-2 font-semibold">
                     <span>{entry.symbol}</span>
-                    <span className="font-mono [overflow-wrap:anywhere]">
+                    <span
+                      title={entry.formula}
+                      className="font-mono [overflow-wrap:anywhere]"
+                    >
                       {auditValue(entry)}
                     </span>
                   </dt>

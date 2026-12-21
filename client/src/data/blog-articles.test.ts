@@ -16,7 +16,7 @@ describe("Blog Articles Data", () => {
       expect(article.author).toBe("David Miller");
       expect(article.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(article.readTime).toBeTruthy();
-      expect(article.heroImage).toMatch(/^https?:\/\//);
+      expect(article.heroImage).toMatch(/^\/brand\/.+\.webp$/);
       expect(article.tags.length).toBeGreaterThan(0);
       expect(article.sections.length).toBeGreaterThan(0);
     }

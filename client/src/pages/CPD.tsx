@@ -1,6 +1,6 @@
 /**
  * CPD Presentation Request Page — £19.99 per booking
- * "BR 470 (BRE 2004) Made Simple" — Paid CPD talk for piling contractors & TWCs
+ * "BR 470 (BRE 2004) Made simple" — Paid CPD talk for piling contractors & TWCs
  * Payment: Card + PayPal + Google Pay + Apple Pay via Stripe Checkout
  */
 import { useState } from "react";
@@ -14,23 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import PromoCodeInput, { type AppliedPromo } from "@/components/PromoCodeInput";
-import {
-  HardHat,
-  BookOpen,
-  Calculator,
-  GraduationCap,
-  Clock,
-  Users,
-  Target,
-  CheckCircle2,
-  Award,
-  CreditCard,
-  ArrowLeft,
-  Shield,
-  Lightbulb,
-  FileText,
-  Banknote,
-} from "lucide-react";
+import { HardHat, Calculator, GraduationCap, Clock, Users, Target, Award, CreditCard, Shield, Lightbulb, FileText, Banknote } from "lucide-react";
 
 const LEARNING_OUTCOMES = [
   {
@@ -127,32 +111,7 @@ export default function CPD() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border">
-        <div className="container flex items-center justify-between h-14">
-          <Link href="/">
-            <div className="flex items-center gap-2 cursor-pointer">
-              <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
-                <HardHat className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="font-heading font-bold text-lg tracking-tight">BRE470</span>
-            </div>
-          </Link>
-          <nav className="flex items-center gap-2">
-            <Link href="/blog">
-              <Button variant="ghost" size="sm" className="text-sm">
-                <BookOpen className="w-4 h-4 mr-1" /> Blog
-              </Button>
-            </Link>
-            <Link href="/calculator">
-              <Button size="sm" className="text-sm font-semibold">
-                <Calculator className="w-4 h-4 mr-1" /> Design Tool
-              </Button>
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="min-h-[55vh] flex flex-col bg-background text-foreground">
 
       {/* Cancelled Banner */}
       {cancelled && (
@@ -164,14 +123,14 @@ export default function CPD() {
       )}
 
       {/* Hero */}
-      <section className="relative bg-gradient-to-br from-primary/10 via-background to-accent/10 py-16 md:py-24">
+      <section className="relative bg-gradient-to-br from-primary/10 via-background to-accent/10 py-14 md:py-20">
         <div className="container max-w-4xl text-center">
           <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-1.5 rounded-full text-sm font-medium mb-6">
             <GraduationCap className="w-4 h-4" />
             1 Hour Structured CPD
           </div>
           <h1 className="text-3xl md:text-5xl font-heading font-bold tracking-tight mb-4">
-            BR 470 (BRE 2004)<br />Made Simple
+            BR 470 (BRE 2004)<br />Made simple
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-4">
             A practical, 1-hour CPD talk on working platform design for piling contractors,
@@ -183,16 +142,12 @@ export default function CPD() {
             <span className="text-muted-foreground">per person</span>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
-            <a href="#request-form">
-              <Button size="lg" className="font-semibold">
-                <CreditCard className="w-4 h-4 mr-2" /> Book & Pay Now
-              </Button>
-            </a>
-            <Link href="/calculator">
-              <Button size="lg" variant="outline" className="font-semibold">
-                <Calculator className="w-4 h-4 mr-2" /> Try the Design Tool
-              </Button>
-            </Link>
+            <Button asChild size="lg" className="font-semibold"><a href="#request-form">
+                <CreditCard className="w-4 h-4 mr-2" /> Book a session
+              </a></Button>
+            <Button asChild size="lg" variant="outline" className="font-semibold"><Link href="/calculator">
+                <Calculator className="w-4 h-4 mr-2" /> Start free calculation
+              </Link></Button>
           </div>
           {/* Payment method badges */}
           <div className="flex items-center justify-center gap-4 mt-6 text-xs text-muted-foreground">
@@ -403,7 +358,7 @@ export default function CPD() {
                       value={form.format}
                       onValueChange={(val) => updateField("format", val)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="format" className="min-h-12 w-full text-lg">
                         <SelectValue placeholder="Select format" />
                       </SelectTrigger>
                       <SelectContent>
@@ -427,7 +382,7 @@ export default function CPD() {
 
                 {/* Promo code */}
                 <div className="space-y-2">
-                  <Label>Promotion Code</Label>
+                  <Label htmlFor="promoCode">Promotion code</Label>
                   <PromoCodeInput
                     appliedPromo={appliedPromo}
                     onApply={setAppliedPromo}
@@ -473,7 +428,7 @@ export default function CPD() {
                 </Button>
 
                 <p className="text-xs text-muted-foreground text-center">
-                  By submitting this form, you agree to be contacted by Temporary Works Consulting Ltd
+                  By submitting this form, you agree to be contacted by Temporary Works Consulting &amp; Design Ltd
                   regarding your CPD presentation. Payment is processed securely by Stripe.
                 </p>
               </form>
@@ -481,20 +436,6 @@ export default function CPD() {
           </Card>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-card border-t border-border py-8 mt-auto">
-        <div className="container text-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} Temporary Works Consulting Ltd. All rights reserved.</p>
-          <p className="mt-1">
-            David Miller — Temporary Works Designer | 
-            <a href="mailto:temporaryworksconsultingltd@outlook.com" className="text-primary hover:underline ml-1">
-              temporaryworksconsultingltd@outlook.com
-            </a> | 
-            <a href="tel:07900984900" className="text-primary hover:underline ml-1">07900 984900</a>
-          </p>
-        </div>
-      </footer>
     </div>
   );
 }

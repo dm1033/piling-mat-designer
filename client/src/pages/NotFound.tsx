@@ -3,7 +3,7 @@ import { Link } from "wouter";
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen grid place-items-center bg-[#0B192C] text-white p-6">
+    <div className="min-h-[55vh] grid place-items-center bg-[#0B192C] text-white p-6">
       <section className="max-w-xl">
         <p className="font-mono tracking-widest text-amber-300">BRE470 / 404</p>
         <h1 className="mt-5 font-heading text-4xl sm:text-5xl font-bold">
@@ -28,6 +28,6 @@ export default function NotFound() {
           </a>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

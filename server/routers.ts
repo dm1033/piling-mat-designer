@@ -1,3 +1,4 @@
+import { authMode } from "./_core/sdk";
 import { reviewRouter } from "./review/router";
 import { calculateSubmission, submissionInputs } from "./review/integrity";
 import { archivedPack } from "./review/archive";
@@ -38,6 +39,9 @@ export const appRouter = router({
   system: systemRouter,
   review: reviewRouter,
   auth: router({
+    enabled: publicProcedure.query(() =>
+      ["oidc", "manus"].includes(authMode())
+    ),
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);

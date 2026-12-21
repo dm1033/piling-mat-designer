@@ -92,7 +92,7 @@ export default function PromoCodeInput({
   if (appliedPromo) {
     return (
       <div className="flex items-center gap-2 p-3 rounded-lg bg-green-50 border border-green-200">
-        <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
+        <CheckCircle2 className="w-4 h-4 text-green-800 shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <Badge
@@ -101,16 +101,16 @@ export default function PromoCodeInput({
             >
               {appliedPromo.code}
             </Badge>
-            <span className="text-sm font-semibold text-green-700">
+            <span className="text-sm font-semibold text-green-800">
               {appliedPromo.discountDescription}
             </span>
             {appliedPromo.name && (
-              <span className="text-xs text-green-600 truncate">
+              <span className="text-xs text-green-800 truncate">
                 — {appliedPromo.name}
               </span>
             )}
           </div>
-          <p className="text-xs text-green-600 mt-0.5">
+          <p className="text-xs text-green-800 mt-0.5">
             Discount will be applied at checkout
           </p>
         </div>
@@ -120,7 +120,7 @@ export default function PromoCodeInput({
           size="sm"
           onClick={handleRemove}
           disabled={disabled}
-          className="text-green-700 hover:text-red-600 hover:bg-red-50 shrink-0 h-7 px-2"
+          className="text-green-800 hover:text-red-600 hover:bg-red-50 shrink-0 min-h-12 min-w-12 px-2"
         >
           <XCircle className="w-3.5 h-3.5" />
         </Button>
@@ -136,9 +136,11 @@ export default function PromoCodeInput({
           <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             type="text"
+            id="promoCode"
+            aria-label="Promotion code"
             placeholder="Promotion code"
             value={code}
-            onChange={(e) => {
+            onChange={e => {
               setCode(e.target.value.toUpperCase());
               if (error) setError(null);
             }}
@@ -153,7 +155,7 @@ export default function PromoCodeInput({
           variant="outline"
           onClick={handleApply}
           disabled={disabled || validateMutation.isPending || !code.trim()}
-          className="shrink-0"
+          className="shrink-0 min-h-12"
         >
           {validateMutation.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

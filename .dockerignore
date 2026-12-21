@@ -4,6 +4,7 @@
 !patches/**
 !tsconfig*.json
 !vite.config.ts
+!ops/compress-assets.mjs
 !client/**
 !server/**
 !shared/**

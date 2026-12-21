@@ -52,6 +52,7 @@ Use the names-only `.env.example` as a checklist. Leave unused options unset. Th
 | --- | --- |
 | `NODE_ENV`, `PORT`, `PUBLIC_ORIGIN`, `TRUST_PROXY` | Production, host port (default 3000), fixed HTTPS origin without a path, and `1` only for one trusted reverse proxy. Use `https://www.bre470pilingmatdesign.com` after cutover. Never use a request header as a checkout return address. |
 | `TEST_DATABASE_URL` | Optional integration tests only. A separate local disposable MySQL database ending in `_test`. |
+| `CHROMIUM_PATH` | Optional executable path for `pnpm test:browser` only. See [interface verification](docs/INTERFACE.md). |
 | `REVIEWER_NAME`, `LIVE_CHECKOUT_ENABLED` | Named reviewer and explicit gate for accepting live charges. See review setup below. |
 | `DATABASE_URL` | MySQL connection URI. Require verified TLS on remote databases. Use a dedicated application user. |
 | `AUTH_PROVIDER`, `JWT_SECRET`, `OWNER_OPEN_ID` | `manus`, `oidc` or `disabled`. Supply a unique high-entropy signing secret of at least 32 characters. Owner is David’s exact provider identity, never an email suffix. Rotate the secret to revoke existing sessions. |

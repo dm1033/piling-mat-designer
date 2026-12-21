@@ -32,7 +32,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     readTime: "1 min read",
     tags: ["BRE470", "Working Platforms", "Piling", "Standards"],
     heroImage:
-      "https://d2xsxph8kpxj0f.cloudfront.net/310519663349554749/hMJrHrZWZ2XC9JAvjXeKjs/hero-construction-7yCmYE7gTL3hM6e2YBcmpd.webp",
+      "/brand/working-platform-900.webp",
     sections: [
       {
         heading: "Working platforms for tracked plant",
@@ -61,7 +61,7 @@ A submitted design requires competent review under the project temporary works p
     readTime: "1 min read",
     tags: ["Design Guide", "BRE470", "Appendix A", "Calculation"],
     heroImage:
-      "https://d2xsxph8kpxj0f.cloudfront.net/310519663349554749/hMJrHrZWZ2XC9JAvjXeKjs/platform-layers-PcjvRgwvXBiEZzaTKeBrTN.webp",
+      "/brand/working-platform-900.webp",
     sections: [
       {
         heading: "Ground investigation and platform specification",
@@ -96,7 +96,7 @@ An issued pack identifies its reviewer, date and revision. Pass that revision an
     readTime: "1 min read",
     tags: ["Calculator", "Cost Savings", "Piling Mat", "Design Tool"],
     heroImage:
-      "https://d2xsxph8kpxj0f.cloudfront.net/310519663349554749/hMJrHrZWZ2XC9JAvjXeKjs/hero-construction-7yCmYE7gTL3hM6e2YBcmpd.webp",
+      "/brand/working-platform-900.webp",
     sections: [
       {
         heading: "Before paying",
@@ -128,7 +128,7 @@ An issued PDF contains a check certificate, calculations, drawings and a risk as
     readTime: "1 min read",
     tags: ["TWC", "Temporary Works", "Approval", "BS 5975"],
     heroImage:
-      "https://d2xsxph8kpxj0f.cloudfront.net/310519663349554749/hMJrHrZWZ2XC9JAvjXeKjs/platform-layers-PcjvRgwvXBiEZzaTKeBrTN.webp",
+      "/brand/working-platform-900.webp",
     sections: [
       {
         heading: "Match the submission to the site",
@@ -164,7 +164,7 @@ The check certificate in the issued pack records the engineering review. The sit
       "Soilmec",
     ],
     heroImage:
-      "https://d2xsxph8kpxj0f.cloudfront.net/310519663349554749/hMJrHrZWZ2XC9JAvjXeKjs/hero-construction-7yCmYE7gTL3hM6e2YBcmpd.webp",
+      "/brand/working-platform-900.webp",
     sections: [
       {
         heading: "Check the exact plant configuration",
@@ -193,7 +193,7 @@ If a different rig is proposed, record the substitution and repeat the review wi
     readTime: "1 min read",
     tags: ["BRE470", "Digital Design", "Industry", "CDM 2015", "BS 5975"],
     heroImage:
-      "https://d2xsxph8kpxj0f.cloudfront.net/310519663349554749/hMJrHrZWZ2XC9JAvjXeKjs/hero-construction-7yCmYE7gTL3hM6e2YBcmpd.webp",
+      "/brand/working-platform-900.webp",
     sections: [
       {
         heading: "Keep a record of the original inputs",

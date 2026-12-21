@@ -13,7 +13,7 @@ import {
 
 export default function Reference() {
   return (
-    <main className="min-h-screen bg-slate-100 text-[#0B192C]">
+    <div className="min-h-[55vh] bg-slate-100 text-[#0B192C]">
       <div className="max-w-3xl mx-auto px-5 py-10 space-y-7">
         <Link
           href="/calculator"
@@ -108,6 +108,6 @@ export default function Reference() {
           Start free calculation
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

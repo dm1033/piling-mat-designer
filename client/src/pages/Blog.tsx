@@ -4,51 +4,13 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "wouter";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
-import {
-  HardHat, BookOpen, Calculator, ArrowRight, Clock, User,
-  FileCheck, Shield, Tag
-} from "lucide-react";
+import { Calculator, ArrowRight, Clock, User, Tag } from "lucide-react";
 import { BLOG_ARTICLES } from "@/data/blog-articles";
 
 export default function Blog() {
-  const { isAuthenticated, user } = useAuth();
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border">
-        <div className="container flex items-center justify-between h-14">
-          <Link href="/">
-            <div className="flex items-center gap-2 cursor-pointer">
-              <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
-                <HardHat className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="font-heading font-bold text-lg tracking-tight">BRE470</span>
-            </div>
-          </Link>
-          <nav className="flex items-center gap-2">
-            <Link href="/blog">
-              <Button variant="ghost" size="sm" className="text-sm font-semibold text-primary">
-                <BookOpen className="w-4 h-4 mr-1" /> Blog
-              </Button>
-            </Link>
-            {isAuthenticated && (
-              <Link href="/my-designs">
-                <Button variant="ghost" size="sm" className="text-sm">
-                  <FileCheck className="w-4 h-4 mr-1" /> My Designs
-                </Button>
-              </Link>
-            )}
-            <Link href="/calculator">
-              <Button size="sm" className="text-sm font-semibold">
-                <Calculator className="w-4 h-4 mr-1" /> Design Tool
-              </Button>
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="min-h-[55vh] flex flex-col">
 
       {/* Hero */}
       <section className="bg-muted/30 py-12 border-b border-border">
@@ -75,7 +37,7 @@ export default function Blog() {
                   <div className="aspect-[16/9] overflow-hidden rounded-t-lg">
                     <img
                       src={article.heroImage}
-                      alt={article.title}
+                      alt="" loading="lazy"
                       className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                     />
                   </div>
@@ -127,47 +89,17 @@ export default function Blog() {
           <p className="text-primary-foreground/80 text-lg mb-6 max-w-2xl mx-auto">
             Try the preliminary calculation free. Submit for engineering review for £299.99. A pack can only be issued after a named review.
           </p>
-          <Link href="/calculator">
-            <Button
+          <Button asChild
               size="lg"
               variant="outline"
-              className="h-14 px-8 text-lg font-heading font-bold gap-2 border-white/30 text-white hover:bg-white/10"
-            >
+              className="min-h-14 px-4 text-base font-heading font-bold gap-2 border-white/80 text-white hover:bg-white/10"
+            ><Link href="/calculator">
               <Calculator className="w-5 h-5" />
-              Start Your Design
+              Start free calculation
               <ArrowRight className="w-5 h-5" />
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-card border-t border-border py-8">
-        <div className="container">
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-            <Link href="/">
-              <div className="flex items-center gap-2 cursor-pointer">
-                <div className="w-6 h-6 rounded bg-primary flex items-center justify-center">
-                  <HardHat className="w-4 h-4 text-primary-foreground" />
-                </div>
-                <span className="font-heading font-bold text-sm">BRE470 Piling Mat Designer</span>
-              </div>
-            </Link>
-            <div className="text-sm text-muted-foreground text-center sm:text-right">
-              <p>Temporary Works Consulting Ltd</p>
-              <p>
-                <a href="mailto:temporaryworksconsultingltd@outlook.com" className="hover:text-primary transition-colors">
-                  temporaryworksconsultingltd@outlook.com
-                </a>
-                {" | "}
-                <a href="tel:+4407900984900" className="hover:text-primary transition-colors">
-                  07900 984900
-                </a>
-              </p>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

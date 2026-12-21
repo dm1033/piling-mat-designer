@@ -6,7 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { lazy, Suspense } from "react";
 import Home from "./pages/Home";
-import PwaInstallPrompt from "./components/PwaInstallPrompt";
+import SiteFrame from "./components/SiteFrame";
 const Calculator = lazy(() => import("./pages/Calculator"));
 const Reference = lazy(() => import("./pages/Reference"));
 const Status = lazy(() => import("./pages/Status"));
@@ -73,16 +73,17 @@ function App() {
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster />
-          <Suspense
-            fallback={
-              <p role="status" className="p-8">
-                Loading…
-              </p>
-            }
-          >
-            <Router />
-          </Suspense>
-          <PwaInstallPrompt />
+          <SiteFrame>
+            <Suspense
+              fallback={
+                <p role="status" className="min-h-screen p-8">
+                  Loading…
+                </p>
+              }
+            >
+              <Router />
+            </Suspense>
+          </SiteFrame>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
