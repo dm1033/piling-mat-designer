@@ -28,6 +28,7 @@ export default function Home() {
             <span className="font-heading font-bold text-lg tracking-tight">BRE470</span>
           </div>
           <nav className="flex items-center gap-2">
+            <Link href="/status" className="underline text-sm px-2">Check status</Link>
             <Link href="/blog">
               <Button variant="ghost" size="sm" className="text-sm">
                 <BookOpen className="w-4 h-4 mr-1" /> Blog
@@ -98,7 +99,7 @@ export default function Home() {
               {REVIEW_NOTICE}
             </p>
             <p className="text-3xl sm:text-4xl font-heading font-bold text-white mt-6">
-              £299.99 <span className="text-lg text-gray-400 font-normal">per official design pack — designing is free</span>
+              £299.99 <span className="text-lg text-gray-400 font-normal">per engineering review — designing is free</span>
             </p>
             <div className="flex flex-col sm:flex-row gap-3 mt-8">
               <Link href="/calculator">
@@ -131,7 +132,7 @@ export default function Home() {
             <FeatureCard
               icon={<FileText className="w-7 h-7" />}
               title="Full Interpretive Design"
-              description="Complete BRE470 Appendix A calculations with all parameters, partial factors, and bearing capacity checks clearly presented."
+              description="Complete BR 470 (BRE 2004) Appendix A calculations with all parameters, partial factors, and bearing capacity checks clearly presented."
             />
             <FeatureCard
               icon={<CheckCircle2 className="w-7 h-7" />}
@@ -190,7 +191,7 @@ export default function Home() {
                 {[
                   "Unique design reference",
                   "Project name, site location, and client details",
-                  "Full BRE470 Appendix A calculation steps",
+                  "Full BR 470 (BRE 2004) Appendix A calculation steps",
                   "Design thickness with 25mm rounding",
                   "Cross-section diagram with dimensions",
                   "Named reviewer, review date and revision",
@@ -218,7 +219,7 @@ export default function Home() {
                 <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
                   <FileCheck className="w-8 h-8 text-primary" />
                 </div>
-                <h3 className="font-heading text-2xl font-bold">BRE470 Official Design Pack</h3>
+                <h3 className="font-heading text-2xl font-bold">Engineer-reviewed design pack</h3>
                 <p className="text-muted-foreground mt-2">
                   {REVIEW_NOTICE}
                 </p>
@@ -232,7 +233,7 @@ export default function Home() {
                 <ul className="text-left space-y-2 mt-6 max-w-sm mx-auto">
                   {[
                     "Design drawings — cross-section & plan",
-                    "Full BRE470 Appendix A calculations",
+                    "Full BR 470 (BRE 2004) Appendix A calculations",
                     "Working platform risk assessment",
                     "Check certificate after engineering review",
                     "Unique reference number",
@@ -253,7 +254,7 @@ export default function Home() {
                   </Button>
                 </Link>
                 <p className="mt-3 text-sm text-muted-foreground">
-                  No payment needed until you order the official pack.
+                  No payment needed until you submit for engineering review.
                 </p>
               </CardContent>
             </Card>
@@ -279,7 +280,7 @@ export default function Home() {
                     </div>
                   </div>
                   <p className="text-muted-foreground mb-6 leading-relaxed">
-                    Need specialist guidance beyond the standard BRE470 design? David offers one-to-one coaching and consultation for complex temporary works scenarios, including slopes greater than 1 in 10, unusual loading conditions, and bespoke platform designs.
+                    Need specialist guidance beyond the preliminary calculation? David offers one-to-one coaching and consultation for complex temporary works scenarios, including slopes greater than 1 in 10, unusual loading conditions, and bespoke platform designs.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <a href="mailto:temporaryworksconsultingltd@outlook.com" className="block">

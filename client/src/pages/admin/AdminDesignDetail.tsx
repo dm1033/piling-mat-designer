@@ -1,246 +1,444 @@
+import { useState } from "react";
+import { Link, useParams } from "wouter";
+import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, FileText, User, MapPin, Building2, Calendar, CreditCard } from "lucide-react";
-import { useParams } from "wouter";
-import { Link } from "wouter";
+import { PRELIMINARY, statusLabel } from "@shared/review";
+import type { DesignResult } from "@/lib/bre470-calc";
+import { toast } from "sonner";
+
+const panel = "bg-white rounded-lg border p-5 space-y-4 min-w-0";
+const button =
+  "px-4 py-3 font-semibold rounded text-white bg-[#0B192C] hover:bg-slate-700 disabled:opacity-50";
+const date = (value: Date | null) =>
+  value
+    ? new Date(value).toLocaleString("en-GB", { timeZone: "Europe/London" })
+    : "";
+const inputLabels: Record<string, string> = {
+  W: "Track width (m)",
+  L1: "Length 1 (m)",
+  L2: "Length 2 (m)",
+  q1k: "Pressure 1 (kPa)",
+  q2k: "Pressure 2 (kPa)",
+  subgradeType: "Subgrade",
+  cu: "Strength cu (kPa)",
+  phiSubgrade: "Ground φ′ (°)",
+  gammaSubgrade: "Ground γ (kN/m³)",
+  waterTableNear: "High water table",
+  phiPlatform: "Platform φ′ (°)",
+  gammaPlatform: "Platform γ (kN/m³)",
+  useReinforcement: "Reinforced",
+  Tult: "Tult (kN/m)",
+};
+const labels: Record<string, string> = {
+  payment: "Payment received",
+  begin: "Review started",
+  query: "Question to customer",
+  reply: "Customer reply",
+  approve: "Review decision",
+  issue: "Document issued",
+  reject: "Rejection and refund requested",
+  refunded: "Refund confirmed",
+};
 
 export default function AdminDesignDetail() {
-  const params = useParams<{ id: string }>();
-  const designId = parseInt(params.id || "0", 10);
-
-  const { data: design, isLoading, error } = trpc.admin.designDetail.useQuery(
+  const { id } = useParams<{ id: string }>();
+  const designId = Number(id);
+  const utils = trpc.useUtils();
+  const detail = trpc.admin.designDetail.useQuery(
     { designId },
-    { enabled: designId > 0 }
+    { refetchOnWindowFocus: false }
   );
-
-  const formatDate = (d: Date | string | null) => {
-    if (!d) return "—";
-    return new Date(d).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const [mode, setMode] = useState<
+    "query" | "reject" | "approve" | "issue" | null
+  >(null);
+  const [decision, setDecision] = useState<{
+    designId: number;
+    version: number;
+  } | null>(null);
+  const [note, setNote] = useState("");
+  const [revision, setRevision] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  function select(value: typeof mode) {
+    setDecision(
+      value && detail.data
+        ? { designId, version: detail.data.reviewVersion }
+        : null
+    );
+    setMode(value);
+    setNote("");
+    setRevision("");
+    setConfirmed(false);
+  }
+  const action = trpc.review.action.useMutation({
+    onError: () => {
+      select(null);
+    },
+    onSuccess: () => {
+      select(null);
+      toast.success("Review record updated");
+    },
+    onSettled: async () => {
+      await Promise.all([
+        detail.refetch(),
+        utils.admin.designs.invalidate(),
+        utils.admin.stats.invalidate(),
+      ]);
+    },
+  });
+  if (detail.isLoading) return <p role="status">Loading submission…</p>;
+  const row = detail.data;
+  if (!row)
+    return (
+      <p role="alert">
+        This submission is unavailable.{" "}
+        <Link href="/designs">Review queue</Link>
+      </p>
+    );
+  const state = row.reviewState;
+  const result = row.calculationResult as DesignResult | null;
+  const warnings = (result?.steps ?? []).filter(step =>
+    ["warning", "fail"].includes(step.status)
+  );
+  const target = { designId, version: row.reviewVersion };
+  const canAct =
+    !!row.snapshotHash &&
+    row.paymentStatus === "completed" &&
+    state !== "ISSUED";
+  const outstanding = row.mail.filter(item => !item.sentAt);
+  const title = {
+    query: "Ask for information",
+    approve: "Approve review",
+    issue: "Issue PDF and email customer",
+    reject: "Reject and refund",
   };
-
-  const formatPrice = (pence: number) => `£${(pence / 100).toFixed(2)}`;
-
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
+  function submit() {
+    if (
+      !decision ||
+      decision.designId !== target.designId ||
+      decision.version !== target.version
+    ) {
+      select(null);
+      return;
+    }
+    if (mode === "query")
+      return action.mutate({ ...decision, action: mode, note });
+    if (!confirmed) return;
+    if (mode === "reject")
+      action.mutate({ ...decision, action: mode, note, confirmed: true });
+    if (mode === "approve")
+      action.mutate({
+        ...decision,
+        action: mode,
+        note,
+        revision,
+        confirmed: true,
+      });
+    if (mode === "issue")
+      action.mutate({ ...decision, action: mode, confirmed: true });
   }
-
-  if (error || !design) {
-    return (
-      <div className="space-y-6">
-        <Link href="/admin/designs">
-          <Button variant="ghost" size="sm" className="gap-2">
-            <ArrowLeft className="w-4 h-4" /> Back to Designs
-          </Button>
-        </Link>
-        <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
-            Design not found or an error occurred.
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  const inputs = design.calculationInputs as Record<string, any> | null;
-  const result = design.calculationResult as Record<string, any> | null;
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link href="/admin/designs">
-          <Button variant="ghost" size="sm" className="gap-2">
-            <ArrowLeft className="w-4 h-4" /> Back
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-heading font-bold tracking-tight">
-            {design.certificateRef}
-          </h1>
-          <p className="text-muted-foreground text-sm">{design.projectName || "Untitled Project"}</p>
+    <div className="max-w-6xl mx-auto text-[#0B192C] space-y-5">
+      <Link
+        href="/designs"
+        className="inline-flex gap-2 items-center min-h-11 underline"
+      >
+        <ArrowLeft size={16} /> Review queue
+      </Link>
+      <header className="flex flex-wrap gap-4 items-center justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold break-words">{row.projectName}</h1>
+          <p className="mt-2 font-mono text-xs break-all">
+            {row.certificateRef}
+          </p>
         </div>
-      </div>
-
-      {/* Status & Payment */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-heading flex items-center gap-2">
-              <CreditCard className="w-4 h-4" /> Payment Details
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <DetailRow label="Amount" value={formatPrice(design.amountPence)} />
-            <DetailRow label="Currency" value={design.currency.toUpperCase()} />
-            <DetailRow
-              label="Status"
-              value={
-                <Badge
-                  variant={design.paymentStatus === "completed" ? "default" : "secondary"}
-                  className={
-                    design.paymentStatus === "completed"
-                      ? "bg-green-100 text-green-800"
-                      : "bg-amber-100 text-amber-800"
-                  }
+        <strong className="rounded bg-slate-200 px-3 py-2">
+          {row.sandbox && row.snapshotHash ? "Test · " : ""}
+          {statusLabel(state, row.paymentStatus)}
+        </strong>
+      </header>
+      <p className="review-mark text-center font-bold text-sm text-amber-950 bg-amber-100 border-y border-amber-300 p-3">
+        {PRELIMINARY}
+      </p>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(19rem,1fr)]">
+        <div className="space-y-5 min-w-0">
+          <section className={panel}>
+            <h2 className="text-xl font-bold">Project and plant</h2>
+            <dl className="space-y-2 text-sm">
+              {[
+                ["Site", row.siteLocation],
+                ["Client", row.clientName],
+                ["Contact", row.customerEmail],
+                ["Geometry", row.rigSource],
+                ["Loading sheet", row.loadSource],
+                [
+                  "Payment",
+                  "£" +
+                    (row.amountPence / 100).toFixed(2) +
+                    " · " +
+                    row.paymentStatus,
+                ],
+              ].map(([k, v]) => (
+                <div
+                  key={k}
+                  className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3"
                 >
-                  {design.paymentStatus}
-                </Badge>
-              }
-            />
-            <DetailRow label="Stripe Session" value={design.stripeSessionId || "—"} mono />
-            <DetailRow label="Payment Intent" value={design.stripePaymentIntentId || "—"} mono />
-            <DetailRow label="Created" value={formatDate(design.createdAt)} />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-heading flex items-center gap-2">
-              <User className="w-4 h-4" /> Customer & Project
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <DetailRow label="Customer" value={design.user?.name || "—"} />
-            <DetailRow label="Email" value={design.user?.email || "—"} />
-            <DetailRow label="Role" value={design.user?.role || "—"} />
-            <DetailRow label="Project" value={design.projectName || "—"} />
-            <DetailRow label="Site" value={design.siteLocation || "—"} />
-            <DetailRow label="Client" value={design.clientName || "—"} />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Certificate Status */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base font-heading flex items-center gap-2">
-            <FileText className="w-4 h-4" /> Certificate
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <DetailRow
-            label="Issued"
-            value={
-              design.certificateIssued ? (
-                <Badge className="bg-blue-100 text-blue-800">Yes</Badge>
-              ) : (
-                <Badge variant="secondary">No</Badge>
-              )
-            }
-          />
-          <DetailRow label="Issued At" value={formatDate(design.certificateIssuedAt)} />
-          <DetailRow label="Designer" value={design.certificate.designer} />
-          <DetailRow label="Title" value={design.certificate.title} />
-          <DetailRow label="Company" value={design.certificate.company} />
-          <DetailRow label="Standard" value={design.certificate.standard} />
-        </CardContent>
-      </Card>
-
-      {/* Calculation Inputs */}
-      {inputs && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-heading">Calculation Inputs</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <DetailRow label="Subgrade Type" value={inputs.subgradeType || "—"} />
-              {inputs.subgradeType === "cohesive" && (
-                <DetailRow label="Undrained Shear Strength (cu)" value={inputs.cu ? `${inputs.cu} kPa` : "—"} />
-              )}
-              {inputs.subgradeType === "granular" && (
-                <>
-                  <DetailRow label="Angle of Shearing (φ')" value={inputs.phi ? `${inputs.phi}°` : "—"} />
-                  <DetailRow label="Effective Stress (σ'v)" value={inputs.sigma ? `${inputs.sigma} kPa` : "—"} />
-                </>
-              )}
-              <DetailRow label="Platform φ'p" value={inputs.phiP ? `${inputs.phiP}°` : "—"} />
-              <DetailRow label="Platform γp" value={inputs.gammaP ? `${inputs.gammaP} kN/m³` : "—"} />
-              <DetailRow label="Geosynthetic" value={inputs.useGeosynthetic ? "Yes" : "No"} />
-              <DetailRow label="Track Width (W)" value={inputs.W ? `${inputs.W} m` : "—"} />
-              <DetailRow label="Track Length L1" value={inputs.L1 ? `${inputs.L1} m` : "—"} />
-              <DetailRow label="Track Length L2" value={inputs.L2 ? `${inputs.L2} m` : "—"} />
-              <DetailRow label="Track Pressure q1k" value={inputs.q1k ? `${inputs.q1k} kPa` : "—"} />
-              <DetailRow label="Track Pressure q2k" value={inputs.q2k ? `${inputs.q2k} kPa` : "—"} />
-              {inputs.selectedRig && (
-                <DetailRow label="Selected Rig" value={inputs.selectedRig} />
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Calculation Results */}
-      {result && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-heading">Calculation Results</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <DetailRow
-                label="Required Thickness"
-                value={
-                  result.requiredThickness != null
-                    ? `${result.requiredThickness} mm (${(result.requiredThickness / 1000).toFixed(2)} m)`
-                    : "—"
-                }
-              />
-              <DetailRow
-                label="Platform Required"
-                value={result.platformRequired ? "Yes" : "No"}
-              />
-              {result.steps && Array.isArray(result.steps) && (
-                <div className="col-span-full mt-4">
-                  <p className="font-medium mb-2">Calculation Steps:</p>
-                  <div className="space-y-1 text-xs font-mono bg-muted/50 rounded-lg p-4 max-h-64 overflow-y-auto">
-                    {result.steps.map((step: any, i: number) => (
-                      <div key={i} className="py-0.5">
-                        <span className="text-muted-foreground mr-2">{i + 1}.</span>
-                        <span className="font-medium">{step.label}:</span>{" "}
-                        <span>{step.formula}</span>{" "}
-                        <span className="text-primary font-medium">= {step.result}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <dt className="text-slate-600">{k}</dt>
+                  <dd className="break-words">{v || "Unrecorded"}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <section className={panel}>
+            <h2 className="text-xl font-bold">Calculation inputs</h2>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {Object.entries(
+                (row.calculationInputs as Record<string, unknown>) ?? {}
+              ).map(([key, value]) => (
+                <div key={key} className="min-w-0 border-b pb-2">
+                  <dt className="text-sm break-words text-slate-600">
+                    {inputLabels[key] || key}
+                  </dt>
+                  <dd className="font-mono break-words">
+                    {typeof value === "boolean"
+                      ? value
+                        ? "Yes"
+                        : "No"
+                      : String(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="font-semibold">{result?.summary}</p>
+          </section>
+          <section className={panel}>
+            <h2 className="text-xl font-bold">Audit trail</h2>
+            {result?.steps?.map(step => (
+              <details key={step.id} className="border-b pb-3">
+                <summary className="cursor-pointer py-2 font-semibold">
+                  {step.title} · {step.status}
+                </summary>
+                <p>{step.description}</p>
+                <pre className="whitespace-pre-wrap text-sm my-2 break-words">
+                  {step.formula}
+                </pre>
+                {Object.entries(step.values).map(([k, v]) => (
+                  <p className="text-sm" key={k}>
+                    {k} = {v}
+                  </p>
+                ))}
+                <strong>
+                  {step.result} {step.unit}
+                </strong>
+              </details>
+            ))}
+          </section>
+        </div>
+        <aside className="min-w-0 space-y-5">
+          <section className={panel}>
+            <h2 className="text-xl font-bold flex items-center gap-2">
+              <AlertTriangle size={20} aria-hidden /> Review warnings
+            </h2>
+            <p>
+              Confirm the ground investigation, plant configuration, supplier
+              loads and project check requirements.
+            </p>
+            {warnings.map(step => (
+              <p
+                key={step.id}
+                className="border-l-4 border-amber-500 pl-3 text-sm"
+              >
+                <strong>{step.title}</strong>
+                <br />
+                {step.result} {step.unit}
+              </p>
+            ))}
+            {!row.snapshotHash && (
+              <p role="alert">
+                Legacy record. Reconcile manually before accepting a new
+                submission.
+              </p>
+            )}
+          </section>
+          <section className={panel}>
+            <h2 className="text-xl font-bold">Decision</h2>
+            <p>
+              Reviewer ·{" "}
+              {row.reviewerName || row.configuredReviewer || "Not configured"}
+            </p>
+            {row.reviewedAt && (
+              <p>
+                Revision {row.revision} · {date(row.reviewedAt)}
+              </p>
+            )}
+            {row.sha256 && (
+              <p className="font-mono text-xs break-all">
+                Archived SHA-256
+                <br />
+                {row.sha256}
+              </p>
+            )}
+            <fieldset className="space-y-4" disabled={action.isPending}>
+              {canAct && !mode && (
+                <div className="flex flex-wrap gap-2">
+                  {state === "PAID_AWAITING_REVIEW" && (
+                    <button
+                      className={button}
+                      onClick={() =>
+                        action.mutate({ ...target, action: "begin" })
+                      }
+                    >
+                      Start review
+                    </button>
+                  )}
+                  {state === "UNDER_REVIEW" && (
+                    <>
+                      <button
+                        className={button}
+                        onClick={() => select("approve")}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        className={button}
+                        onClick={() => select("query")}
+                      >
+                        Query
+                      </button>
+                    </>
+                  )}
+                  {state === "APPROVED" && (
+                    <button className={button} onClick={() => select("issue")}>
+                      Issue pack
+                    </button>
+                  )}
+                  <button
+                    className="px-4 py-3 font-semibold border border-red-700 text-red-800 rounded"
+                    onClick={() => select("reject")}
+                  >
+                    Reject
+                  </button>
                 </div>
               )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-    </div>
-  );
-}
-
-function DetailRow({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: React.ReactNode;
-  mono?: boolean;
-}) {
-  return (
-    <div className="flex justify-between items-start gap-4">
-      <span className="text-muted-foreground shrink-0">{label}</span>
-      <span className={`text-right ${mono ? "font-mono text-xs break-all" : "font-medium"}`}>
-        {value}
-      </span>
+              {canAct && mode && (
+                <form
+                  className="space-y-4"
+                  onSubmit={e => {
+                    e.preventDefault();
+                    submit();
+                  }}
+                >
+                  <h3 className="font-bold">{title[mode]}</h3>
+                  {mode === "approve" && (
+                    <label className="block">
+                      Revision
+                      <input
+                        className="block border rounded p-2 w-full"
+                        required
+                        maxLength={24}
+                        value={revision}
+                        onChange={e => setRevision(e.target.value)}
+                      />
+                    </label>
+                  )}
+                  {mode !== "issue" && (
+                    <label className="block">
+                      {mode === "approve"
+                        ? "Private review notes"
+                        : mode === "reject"
+                          ? "Reason shared with customer"
+                          : "Question for customer"}
+                      <textarea
+                        className="block border rounded p-2 w-full"
+                        rows={4}
+                        maxLength={3000}
+                        required
+                        value={note}
+                        onChange={e => setNote(e.target.value)}
+                      />
+                    </label>
+                  )}
+                  {mode !== "query" && (
+                    <label className="flex gap-3 items-start">
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0"
+                        required
+                        checked={confirmed}
+                        onChange={e => setConfirmed(e.target.checked)}
+                      />
+                      {mode === "approve"
+                        ? "I have reviewed these inputs, evidence, warnings and calculations and accept this revision."
+                        : mode === "issue"
+                          ? "Issue this revision once and email the stored copy."
+                          : "Reject this submission and request a full refund of £" +
+                            (row.amountPence / 100).toFixed(2) +
+                            "."}
+                    </label>
+                  )}
+                  <div className="flex gap-3 flex-wrap">
+                    <button className={button}>
+                      {mode === "query" ? "Send question" : title[mode]}
+                    </button>
+                    <button
+                      type="button"
+                      className="underline px-2"
+                      onClick={() => select(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+              {row.paymentStatus === "refund_pending" && (
+                <button
+                  className={button}
+                  onClick={() =>
+                    action.mutate({ ...target, action: "retryRefund" })
+                  }
+                >
+                  Reconcile refund
+                </button>
+              )}
+              {outstanding.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-amber-950">
+                    Mail outstanding · {outstanding.map(m => m.kind).join(", ")}
+                  </p>
+                  <button
+                    className={button}
+                    onClick={() =>
+                      action.mutate({ ...target, action: "retryMail" })
+                    }
+                  >
+                    Retry delivery
+                  </button>
+                </div>
+              )}
+            </fieldset>
+            {action.isError && (
+              <p role="alert" className="text-red-800">
+                {action.error.message}
+              </p>
+            )}
+          </section>
+          <section className={panel}>
+            <h2 className="text-xl font-bold">Review history</h2>
+            <ol className="space-y-4">
+              {row.events.map(event => (
+                <li key={event.version} className="border-l-2 pl-3 break-words">
+                  <strong>{labels[event.action] || event.action}</strong>
+                  <p className="text-slate-600 text-sm">
+                    {date(event.createdAt)}
+                  </p>
+                  {event.note && (
+                    <p className="whitespace-pre-wrap">{event.note}</p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

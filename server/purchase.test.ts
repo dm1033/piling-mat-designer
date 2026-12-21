@@ -147,12 +147,13 @@ describe("design.count (protected)", () => {
 });
 
 describe("design.get (protected)", () => {
-  it("returns full design with certificate data", async () => {
+  it("returns preliminary results without a certificate", async () => {
     const caller = appRouter.createCaller(createAuthContext());
     const result = await caller.design.get({ designId: 1 });
 
     expect(result.certificateRef).toBe("BRE470-2026-00001");
-    expect(result.certificate.designer).toBe("David Miller");
+    expect(result.watermark).toBe("PRELIMINARY — NOT FOR CONSTRUCTION");
+    expect(result).not.toHaveProperty("certificate");
     expect(result.calculationInputs).toBeTruthy();
     expect(result.calculationResult).toBeTruthy();
   });
@@ -175,8 +176,20 @@ describe("design.createCheckout (protected)", () => {
       projectName: "Test Piling Project",
       siteLocation: "Cambridge",
       clientName: "Keller Group",
-      calculationInputs: { subgradeType: "cohesive", cu: 40 },
-      calculationResult: { designThicknessMm: 600 },
+      calculationInputs: {
+        subgradeType: "cohesive",
+        cu: 40,
+        phiPlatform: 40,
+        gammaPlatform: 20,
+        W: 0.7,
+        L1: 3.6,
+        L2: 3.1,
+        q1k: 140,
+        q2k: 190,
+        useReinforcement: true,
+        Tult: 30,
+      },
+      loadSource: "Existing regression fixture",
     });
 
     expect(result.checkoutUrl).toBeTruthy();

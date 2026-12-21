@@ -1,8 +1,33 @@
+import { reviewRouter } from "./review/router";
+import { calculateSubmission, submissionInputs } from "./review/integrity";
+import { archivedPack } from "./review/archive";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, adminProcedure, router } from "./_core/trpc";
-import { createDesign, linkSession, generateCertificateRef, getUserDesigns, getDesignById, countUserDesigns, getAllUsers, getAllDesigns, getDesignByIdAdmin, getAdminStats, createCpdRequest, getAllCpdRequests, updateCpdRequestStatus, updateCpdStripeSession, getCpdRequestById } from "./db";
+import {
+  publicProcedure,
+  protectedProcedure,
+  adminProcedure,
+  router,
+} from "./_core/trpc";
+import {
+  createDesign,
+  linkSession,
+  generateCertificateRef,
+  getUserDesigns,
+  getDesignById,
+  countUserDesigns,
+  getAllUsers,
+  getAllDesigns,
+  getDesignByIdAdmin,
+  getAdminStats,
+  createCpdRequest,
+  getAllCpdRequests,
+  updateCpdRequestStatus,
+  updateCpdStripeSession,
+  getCpdRequestById,
+} from "./db";
+import { PRELIMINARY } from "../shared/review";
 import { getStripe, paymentsConfigured } from "./stripe";
 import { publicOrigin } from "./_core/origin";
 import { PRODUCT, CPD_PRODUCT, CERTIFICATE, formatPrice } from "./products";
@@ -11,6 +36,7 @@ import { z } from "zod";
 
 export const appRouter = router({
   system: systemRouter,
+  review: reviewRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
@@ -34,17 +60,24 @@ export const appRouter = router({
 
     /** Create a Stripe checkout session for a design purchase */
     createCheckout: protectedProcedure
-      .input(z.object({
-        requestId: z.uuid(),
-        projectName: z.string().trim().min(1, "Project name is required").max(256),
-        siteLocation: z.string().max(256).optional(),
-        clientName: z.string().max(256).optional(),
-        calculationInputs: z.any(),
-        calculationResult: z.any(),
-        promotionCodeId: z.string().optional(), // Stripe promotion code ID (e.g. promo_xxx)
-      }))
+      .input(
+        z.object({
+          requestId: z.uuid(),
+          projectName: z
+            .string()
+            .trim()
+            .min(1, "Project name is required")
+            .max(256),
+          siteLocation: z.string().max(256).optional(),
+          clientName: z.string().max(256).optional(),
+          calculationInputs: submissionInputs,
+          rigId: z.string().max(64).optional(),
+          loadSource: z.string().trim().min(1).max(240),
+          promotionCodeId: z.string().optional(), // Stripe promotion code ID (e.g. promo_xxx)
+        })
+      )
       .mutation(async ({ ctx, input }) => {
-        const stripe = getStripe();
+        const stripe = getStripe("checkout");
         const origin = publicOrigin();
 
         // Generate a unique certificate reference
@@ -59,40 +92,44 @@ export const appRouter = router({
           siteLocation: input.siteLocation || undefined,
           clientName: input.clientName || undefined,
           calculationInputs: input.calculationInputs,
-          calculationResult: input.calculationResult,
+          loadSource: input.loadSource,
+          ...calculateSubmission(input.calculationInputs, input.rigId),
         });
 
         // Create Stripe checkout session — card + PayPal
-        const session = await stripe.checkout.sessions.create({
-          mode: "payment",
-          line_items: [
-            {
-              price_data: {
-                currency: PRODUCT.currency,
-                product_data: {
-                  name: PRODUCT.name,
-                  description: `Engineering review — ${certificateRef}. Payment alone does not issue a pack.`,
+        const session = await stripe.checkout.sessions.create(
+          {
+            mode: "payment",
+            line_items: [
+              {
+                price_data: {
+                  currency: PRODUCT.currency,
+                  product_data: {
+                    name: PRODUCT.name,
+                    description: `Engineering review — ${certificateRef}. Payment alone does not issue a pack.`,
+                  },
+                  unit_amount: PRODUCT.priceGBP,
                 },
-                unit_amount: PRODUCT.priceGBP,
+                quantity: 1,
               },
-              quantity: 1,
+            ],
+            client_reference_id: ctx.user.id.toString(),
+            metadata: {
+              user_id: ctx.user.id.toString(),
+              design_id: designId.toString(),
+              certificate_ref: certificateRef,
+              purchase_type: "design",
             },
-          ],
-          client_reference_id: ctx.user.id.toString(),
-          metadata: {
-            user_id: ctx.user.id.toString(),
-            design_id: designId.toString(),
-            certificate_ref: certificateRef,
-            purchase_type: "design",
+            customer_email: ctx.user.email || undefined,
+            // If a validated promo code was provided, apply it; otherwise allow manual entry at checkout
+            ...(input.promotionCodeId
+              ? { discounts: [{ promotion_code: input.promotionCodeId }] }
+              : { allow_promotion_codes: true }),
+            success_url: `${origin}/payment-success?design_id=${designId}`,
+            cancel_url: `${origin}/calculator?cancelled=true`,
           },
-          customer_email: ctx.user.email || undefined,
-          // If a validated promo code was provided, apply it; otherwise allow manual entry at checkout
-          ...(input.promotionCodeId
-            ? { discounts: [{ promotion_code: input.promotionCodeId }] }
-            : { allow_promotion_codes: true }),
-          success_url: `${origin}/payment-success?design_id=${designId}`,
-          cancel_url: `${origin}/calculator?cancelled=true`,
-        }, { idempotencyKey: "review-" + certificateRef });
+          { idempotencyKey: "review-" + certificateRef }
+        );
         if (!session.url) throw new Error("Checkout link unavailable");
         await linkSession(designId, session.id);
         return {
@@ -112,21 +149,47 @@ export const appRouter = router({
         siteLocation: d.siteLocation,
         clientName: d.clientName,
         paymentStatus: d.paymentStatus,
-        certificateIssued: d.certificateIssued,
+        reviewState: d.reviewState,
+        sandbox: d.sandbox,
+        certificateIssued: d.reviewState === "ISSUED" && d.certificateIssued,
         createdAt: d.createdAt,
       }));
     }),
 
-    /** Get a specific design with full calculation data (for certificate) */
+    /** View the customer's original preliminary calculation */
     get: protectedProcedure
       .input(z.object({ designId: z.number() }))
       .query(async ({ ctx, input }) => {
         const design = await getDesignById(input.designId, ctx.user.id);
         if (!design) throw new Error("Design not found");
-        if (design.paymentStatus !== "completed") throw new Error("Payment not completed");
+        if (design.paymentStatus !== "completed")
+          throw new Error("Payment not completed");
         return {
-          ...design,
-          certificate: CERTIFICATE,
+          id: design.id,
+          projectName: design.projectName,
+          certificateRef: design.certificateRef,
+          calculationInputs: design.calculationInputs,
+          calculationResult: design.calculationResult,
+          reviewState: design.reviewState,
+          watermark: PRELIMINARY,
+        };
+      }),
+
+    downloadPack: protectedProcedure
+      .input(z.object({ designId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const row = await getDesignById(input.designId, ctx.user.id);
+        if (
+          !row ||
+          row.reviewState !== "ISSUED" ||
+          row.paymentStatus !== "completed"
+        )
+          throw new Error("No issued pack available");
+        const archived = await archivedPack(row);
+        return {
+          filename: row.certificateRef + "-" + row.revision + ".pdf",
+          base64: archived.bytes.toString("base64"),
+          sha256: archived.sha256,
         };
       }),
 
@@ -135,7 +198,6 @@ export const appRouter = router({
       const count = await countUserDesigns(ctx.user.id);
       return { count };
     }),
-
   }),
 
   // CPD presentation requests (now paid at £19.99)
@@ -150,18 +212,20 @@ export const appRouter = router({
 
     /** Submit a CPD request and create Stripe checkout session */
     submit: publicProcedure
-      .input(z.object({
-        contactName: z.string().min(1, "Name is required"),
-        companyName: z.string().min(1, "Company name is required"),
-        email: z.string().email("Valid email is required"),
-        phone: z.string().optional(),
-        jobTitle: z.string().optional(),
-        preferredDate: z.string().optional(),
-        attendees: z.string().optional(),
-        format: z.enum(["online", "in-person", "either"]).default("either"),
-        additionalNotes: z.string().optional(),
-        promotionCodeId: z.string().optional(), // Stripe promotion code ID
-      }))
+      .input(
+        z.object({
+          contactName: z.string().min(1, "Name is required"),
+          companyName: z.string().min(1, "Company name is required"),
+          email: z.string().email("Valid email is required"),
+          phone: z.string().optional(),
+          jobTitle: z.string().optional(),
+          preferredDate: z.string().optional(),
+          attendees: z.string().optional(),
+          format: z.enum(["online", "in-person", "either"]).default("either"),
+          additionalNotes: z.string().optional(),
+          promotionCodeId: z.string().optional(), // Stripe promotion code ID
+        })
+      )
       .mutation(async ({ ctx, input }) => {
         // Create the CPD request record (pending payment)
         const id = await createCpdRequest({
@@ -177,7 +241,7 @@ export const appRouter = router({
         });
 
         // Create Stripe checkout session for CPD — card + PayPal
-        const stripe = getStripe();
+        const stripe = getStripe("checkout");
         const origin = publicOrigin();
 
         const session = await stripe.checkout.sessions.create({
@@ -186,7 +250,7 @@ export const appRouter = router({
             {
               price_data: {
                 currency: CPD_PRODUCT.currency,
-                product_data: {name: CPD_PRODUCT.name},
+                product_data: { name: CPD_PRODUCT.name },
                 unit_amount: CPD_PRODUCT.priceGBP,
               },
               quantity: 1,
@@ -219,7 +283,8 @@ export const appRouter = router({
       .input(z.object({ cpdId: z.number(), sessionId: z.string().min(1) }))
       .query(async ({ input }) => {
         const cpd = await getCpdRequestById(input.cpdId);
-        if (!cpd || cpd.stripeSessionId !== input.sessionId) throw new Error("CPD request not found");
+        if (!cpd || cpd.stripeSessionId !== input.sessionId)
+          throw new Error("CPD request not found");
         return {
           id: cpd.id,
           contactName: cpd.contactName,
@@ -240,7 +305,7 @@ export const appRouter = router({
     validate: publicProcedure
       .input(z.object({ code: z.string().min(1) }))
       .mutation(async ({ input }) => {
-        const stripe = getStripe();
+        const stripe = getStripe("checkout");
         // Search for active promotion codes matching the entered code
         const promoCodes = await stripe.promotionCodes.list({
           code: input.code,
@@ -250,20 +315,29 @@ export const appRouter = router({
         });
 
         if (promoCodes.data.length === 0) {
-          return { valid: false, message: "Invalid or expired promotion code" } as const;
+          return {
+            valid: false,
+            message: "Invalid or expired promotion code",
+          } as const;
         }
 
         const promoCode = promoCodes.data[0];
         // The promotion sub-object holds the coupon reference (expanded)
         const promotion = promoCode.promotion;
         if (promotion.type !== "coupon" || !promotion.coupon) {
-          return { valid: false, message: "This promotion code type is not supported" } as const;
+          return {
+            valid: false,
+            message: "This promotion code type is not supported",
+          } as const;
         }
         const coupon = promotion.coupon as Stripe.Coupon;
 
         // Check coupon is still valid (not expired, not max redemptions reached)
         if (!coupon.valid) {
-          return { valid: false, message: "This promotion code is no longer valid" } as const;
+          return {
+            valid: false,
+            message: "This promotion code is no longer valid",
+          } as const;
         }
 
         // Build human-readable discount description
@@ -273,12 +347,22 @@ export const appRouter = router({
 
         if (coupon.percent_off) {
           discountDescription = `${coupon.percent_off}% off`;
-          discountedDesignPrice = Math.round(PRODUCT.priceGBP * (1 - coupon.percent_off / 100));
-          discountedCpdPrice = Math.round(CPD_PRODUCT.priceGBP * (1 - coupon.percent_off / 100));
+          discountedDesignPrice = Math.round(
+            PRODUCT.priceGBP * (1 - coupon.percent_off / 100)
+          );
+          discountedCpdPrice = Math.round(
+            CPD_PRODUCT.priceGBP * (1 - coupon.percent_off / 100)
+          );
         } else if (coupon.amount_off) {
           discountDescription = `${formatPrice(coupon.amount_off)} off`;
-          discountedDesignPrice = Math.max(0, PRODUCT.priceGBP - coupon.amount_off);
-          discountedCpdPrice = Math.max(0, CPD_PRODUCT.priceGBP - coupon.amount_off);
+          discountedDesignPrice = Math.max(
+            0,
+            PRODUCT.priceGBP - coupon.amount_off
+          );
+          discountedCpdPrice = Math.max(
+            0,
+            CPD_PRODUCT.priceGBP - coupon.amount_off
+          );
         } else {
           discountDescription = "Discount applied";
         }
@@ -325,10 +409,18 @@ export const appRouter = router({
 
     /** Update CPD request status */
     updateCpdStatus: adminProcedure
-      .input(z.object({
-        id: z.number(),
-        status: z.enum(["new", "contacted", "confirmed", "completed", "cancelled"]),
-      }))
+      .input(
+        z.object({
+          id: z.number(),
+          status: z.enum([
+            "new",
+            "contacted",
+            "confirmed",
+            "completed",
+            "cancelled",
+          ]),
+        })
+      )
       .mutation(async ({ input }) => {
         await updateCpdRequestStatus(input.id, input.status);
         return { success: true };
@@ -342,6 +434,7 @@ export const appRouter = router({
         if (!design) throw new Error("Design not found");
         return {
           ...design,
+          configuredReviewer: process.env.REVIEWER_NAME || null,
           certificate: CERTIFICATE,
         };
       }),

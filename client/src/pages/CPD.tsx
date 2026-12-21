@@ -1,6 +1,6 @@
 /**
  * CPD Presentation Request Page — £19.99 per booking
- * "BRE470 Compliance Made Simple" — Paid CPD talk for piling contractors & TWCs
+ * "BR 470 (BRE 2004) Made Simple" — Paid CPD talk for piling contractors & TWCs
  * Payment: Card + PayPal + Google Pay + Apple Pay via Stripe Checkout
  */
 import { useState } from "react";
@@ -35,7 +35,7 @@ import {
 const LEARNING_OUTCOMES = [
   {
     icon: FileText,
-    title: "Understand BRE470 Methodology",
+    title: "Understand BR 470 (BRE 2004)",
     description: "Learn the Appendix A calculation process for cohesive and granular subgrades, including partial factors and load combinations.",
   },
   {
@@ -46,7 +46,7 @@ const LEARNING_OUTCOMES = [
   {
     icon: Calculator,
     title: "Practical Design Application",
-    description: "Walk through a live design example using the BRE470 Piling Mat Designer tool — from soil parameters to signed certificate.",
+    description: "Walk through a live design example using the BRE470 Piling Mat Designer tool — from soil parameters to a preliminary result and engineering review.",
   },
   {
     icon: Target,
@@ -61,7 +61,7 @@ const LEARNING_OUTCOMES = [
   {
     icon: Award,
     title: "Certificate of Attendance",
-    description: "All attendees receive a CPD certificate confirming structured learning in BRE470 working platform design.",
+    description: "All attendees receive a CPD certificate confirming structured learning in working platform design with reference to BR 470 (BRE 2004).",
   },
 ];
 
@@ -171,7 +171,7 @@ export default function CPD() {
             1 Hour Structured CPD
           </div>
           <h1 className="text-3xl md:text-5xl font-heading font-bold tracking-tight mb-4">
-            BRE470 Compliance<br />Made Simple
+            BR 470 (BRE 2004)<br />Made Simple
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-4">
             A practical, 1-hour CPD talk on working platform design for piling contractors,
@@ -233,7 +233,7 @@ export default function CPD() {
           </h2>
           <p className="text-center text-muted-foreground mb-10 max-w-2xl mx-auto">
             This CPD presentation covers the essential knowledge every temporary works coordinator,
-            piling manager, and site agent needs for BRE470 compliant working platform design.
+            piling manager, and site agent needs for working platform design with reference to BR 470 (BRE 2004).
           </p>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {LEARNING_OUTCOMES.map((outcome) => (
@@ -277,7 +277,7 @@ export default function CPD() {
               },
               {
                 title: "Design Engineers & Graduates",
-                desc: "Master the BRE470 Appendix A calculation methodology. Understand the engineering principles behind working platform design.",
+                desc: "Master the BR 470 (BRE 2004) Appendix A calculation methodology. Understand the engineering principles behind working platform design.",
               },
             ].map((item) => (
               <Card key={item.title}>

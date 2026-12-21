@@ -1,7 +1,6 @@
-/**
- * My Designs / Account Page — Per-design certificate model
- * Shows list of purchased design certificates with links to view each one.
- */
+import { toast } from "sonner";
+import { statusLabel, type ReviewState } from "@shared/review";
+import { downloadBase64Pdf } from "@/lib/utils";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,8 +9,17 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { getLoginUrl } from "@/const";
 import {
-  HardHat, ArrowLeft, FileCheck, Calculator, BookOpen,
-  Loader2, FileText, Clock, CheckCircle2, Download, Mail
+  HardHat,
+  ArrowLeft,
+  FileCheck,
+  Calculator,
+  BookOpen,
+  Loader2,
+  FileText,
+  Clock,
+  CheckCircle2,
+  Download,
+  Mail,
 } from "lucide-react";
 
 export default function Account() {
@@ -76,7 +84,9 @@ export default function Account() {
           {/* Title & User Info */}
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="font-heading text-2xl sm:text-3xl font-bold">My Designs</h1>
+              <h1 className="font-heading text-2xl sm:text-3xl font-bold">
+                My Designs
+              </h1>
               <p className="text-muted-foreground mt-1">
                 {user?.name ? `${user.name} — ` : ""}
                 {totalDesigns} paid submission{totalDesigns !== 1 ? "s" : ""}
@@ -96,8 +106,12 @@ export default function Account() {
                     <Calculator className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <p className="font-heading font-semibold text-sm">New Design</p>
-                    <p className="text-xs text-muted-foreground">Start a new BRE470 calculation</p>
+                    <p className="font-heading font-semibold text-sm">
+                      New Design
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Start a new BRE470 calculation
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -109,8 +123,12 @@ export default function Account() {
                     <BookOpen className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <p className="font-heading font-semibold text-sm">BRE470 Reference</p>
-                    <p className="text-xs text-muted-foreground">Design tables and guidance</p>
+                    <p className="font-heading font-semibold text-sm">
+                      BRE470 Reference
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Design tables and guidance
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -129,9 +147,12 @@ export default function Account() {
                 <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
                   <FileText className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <h3 className="font-heading text-lg font-bold mb-2">No designs yet</h3>
+                <h3 className="font-heading text-lg font-bold mb-2">
+                  No designs yet
+                </h3>
                 <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
-                  Design free in the calculator, then submit for engineering review to see it here.
+                  Design free in the calculator, then submit for engineering
+                  review to see it here.
                 </p>
                 <Link href="/calculator">
                   <Button size="lg" className="gap-2">
@@ -143,7 +164,7 @@ export default function Account() {
             </Card>
           ) : (
             <div className="space-y-3">
-              {designs.map((design) => (
+              {designs.map(design => (
                 <DesignCard key={design.id} design={design} />
               ))}
             </div>
@@ -161,11 +182,16 @@ interface DesignCardDesign {
   siteLocation: string | null;
   clientName: string | null;
   paymentStatus: string;
+  reviewState: ReviewState;
   certificateIssued: boolean;
   createdAt: Date;
 }
 
 function DesignCard({ design }: { design: DesignCardDesign }) {
+  const pack = trpc.design.downloadPack.useMutation({
+    onSuccess: data => downloadBase64Pdf(data.base64, data.filename),
+    onError: () => toast.error("Pack unavailable. Please contact the team."),
+  });
   const isPaid = design.paymentStatus === "completed";
 
   const dateStr = new Date(design.createdAt).toLocaleDateString("en-GB", {
@@ -179,9 +205,11 @@ function DesignCard({ design }: { design: DesignCardDesign }) {
       <CardContent className="pt-4 pb-4">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-              isPaid ? "bg-success/10" : "bg-warning/10"
-            }`}>
+            <div
+              className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                isPaid ? "bg-success/10" : "bg-warning/10"
+              }`}
+            >
               {isPaid ? (
                 <CheckCircle2 className="w-5 h-5 text-success" />
               ) : (
@@ -192,7 +220,9 @@ function DesignCard({ design }: { design: DesignCardDesign }) {
               <p className="font-heading font-semibold text-sm truncate">
                 {design.projectName || "Untitled Project"}
               </p>
-              <p className="font-mono text-xs text-primary mt-0.5">{design.certificateRef}</p>
+              <p className="font-mono text-xs text-primary mt-0.5">
+                {design.certificateRef}
+              </p>
               <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                 <span>{dateStr}</span>
                 {design.siteLocation && (
@@ -205,7 +235,24 @@ function DesignCard({ design }: { design: DesignCardDesign }) {
             </div>
           </div>
 
-          <span className="text-sm">{isPaid ? "Payment received" : "Pending payment"}</span>
+          <div className="space-y-2">
+            <p className="text-sm">
+              {statusLabel(design.reviewState, design.paymentStatus)}
+            </p>
+            {design.reviewState === "ISSUED" && isPaid && (
+              <Button
+                disabled={pack.isPending}
+                onClick={() => pack.mutate({ designId: design.id })}
+              >
+                <Download aria-hidden /> Download issued PDF
+              </Button>
+            )}
+            {design.reviewState === "QUERIED" && (
+              <Link href="/status" className="underline">
+                View question and reply
+              </Link>
+            )}
+          </div>
         </div>
       </CardContent>
     </Card>

@@ -1,8 +1,14 @@
+import { snapshotHash, approvalHash } from "./review/integrity";
+import { reviewStates } from "../shared/review";
 /**
  * Tests for the Official Design Pack: risk assessment generator and PDF output.
  */
 import { describe, it, expect } from "vitest";
-import { generateRiskAssessment, riskBand, riskRating } from "../shared/risk-assessment";
+import {
+  generateRiskAssessment,
+  riskBand,
+  riskRating,
+} from "../shared/risk-assessment";
 import { generateDesignPackPdf } from "./pdf";
 import type { Design } from "../drizzle/schema";
 
@@ -34,7 +40,14 @@ function makeDesign(overrides: Partial<Design> = {}): Design {
     projectName: "Test Project",
     siteLocation: "Test Site",
     clientName: "Test Client",
-    calculationInputs: { ...cohesiveInputs, phiPlatform: 40, gammaPlatform: 20, L1: 3.6, L2: 3.1, Tult: 30 },
+    calculationInputs: {
+      ...cohesiveInputs,
+      phiPlatform: 40,
+      gammaPlatform: 20,
+      L1: 3.6,
+      L2: 3.1,
+      Tult: 30,
+    },
     calculationResult: {
       ...passResult,
       platformMaterialAdequate: true,
@@ -48,7 +61,7 @@ function makeDesign(overrides: Partial<Design> = {}): Design {
           title: "Bearing Capacity & Shape Factors",
           description: "Derived from BRE470 tables.",
           formula: "Nc = 5.14",
-          values: { Nc: 5.14, "N_γp": 109 },
+          values: { Nc: 5.14, N_γp: 109 },
           result: "OK",
           unit: "",
           status: "info",
@@ -96,7 +109,10 @@ describe("Risk assessment generator", () => {
     const withReinf = generateRiskAssessment(cohesiveInputs, passResult);
     expect(withReinf.items.some(i => i.id === "RA-04")).toBe(true);
 
-    const without = generateRiskAssessment({ ...cohesiveInputs, useReinforcement: false }, passResult);
+    const without = generateRiskAssessment(
+      { ...cohesiveInputs, useReinforcement: false },
+      passResult
+    );
     expect(without.items.some(i => i.id === "RA-04")).toBe(false);
   });
 
@@ -113,12 +129,18 @@ describe("Risk assessment generator", () => {
     const ra = generateRiskAssessment(granular, passResult);
     expect(ra.items.some(i => i.id === "RA-03")).toBe(true);
 
-    const dry = generateRiskAssessment({ ...granular, waterTableNear: false }, passResult);
+    const dry = generateRiskAssessment(
+      { ...granular, waterTableNear: false },
+      passResult
+    );
     expect(dry.items.some(i => i.id === "RA-03")).toBe(false);
   });
 
   it("adds a do-not-construct hazard when the design failed", () => {
-    const ra = generateRiskAssessment(cohesiveInputs, { ...passResult, status: "fail" });
+    const ra = generateRiskAssessment(cohesiveInputs, {
+      ...passResult,
+      status: "fail",
+    });
     const item = ra.items.find(i => i.id === "RA-08");
     expect(item).toBeDefined();
     expect(item!.controls.join(" ")).toContain("DO NOT construct");
@@ -135,14 +157,66 @@ describe("Risk assessment generator", () => {
   it("residual risk never exceeds initial risk", () => {
     const ra = generateRiskAssessment(cohesiveInputs, passResult);
     for (const item of ra.items) {
-      expect(riskRating(item.residualLikelihood, item.residualSeverity))
-        .toBeLessThanOrEqual(riskRating(item.likelihood, item.severity));
+      expect(
+        riskRating(item.residualLikelihood, item.residualSeverity)
+      ).toBeLessThanOrEqual(riskRating(item.likelihood, item.severity));
     }
   });
 });
 
 describe("Design pack PDF generation", () => {
-  it.each(["pending","completed"])("blocks %s designs including legacy issue flags", async paymentStatus => {
-    await expect(generateDesignPackPdf(makeDesign({ paymentStatus }))).rejects.toThrow("Issuance disabled");
+  const row = makeDesign({
+    reviewState: "ISSUED",
+    reviewerId: 7,
+    reviewerName: "Sandbox reviewer",
+    reviewNotes: "Fixture only",
+    revision: "T01",
+    reviewedAt: new Date("2026-07-31"),
+    stripePaymentIntentId: "pi_fixture",
+    rigSource: "Test fixture",
+    loadSource: "Test fixture",
+    sandbox: true,
+  });
+  row.snapshotHash = snapshotHash(row);
+  row.approvalHash = approvalHash(row);
+
+  it.each(reviewStates.filter(state => state !== "ISSUED"))(
+    "blocks %s even with old certificate flags and reviewer data",
+    async reviewState => {
+      await expect(
+        generateDesignPackPdf({ ...row, reviewState })
+      ).rejects.toThrow();
+    }
+  );
+  it.each([
+    "reviewerId",
+    "reviewerName",
+    "reviewNotes",
+    "reviewedAt",
+    "revision",
+    "approvalHash",
+    "snapshotHash",
+    "certificateIssuedAt",
+  ] as const)("requires %s", async field => {
+    await expect(
+      generateDesignPackPdf({ ...row, [field]: null })
+    ).rejects.toThrow();
+  });
+  it("rejects a changed revision, result, owner or recipient", async () => {
+    for (const change of [
+      { revision: "NEW" },
+      { calculationResult: {} },
+      { reviewerId: 8 },
+      { customerEmail: "other@example.test" },
+    ]) {
+      await expect(
+        generateDesignPackPdf({ ...row, ...change })
+      ).rejects.toThrow();
+    }
+  });
+  it("renders only the bound, issued revision", async () => {
+    const pdf = await generateDesignPackPdf(row);
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(pdf.length).toBeGreaterThan(10000);
   });
 });

@@ -3,8 +3,8 @@
  *
  * Designing is free and unlimited — anyone can run calculations and see
  * draft results on screen (marked NOT FOR CONSTRUCTION). The paid
- * deliverable (£299.99) is the Official Design Pack, emailed as a PDF:
- * drawings, full calculations, risk assessment and signed check certificate.
+ * deliverable (£299.99) is the engineer-reviewed design pack, emailed as a PDF:
+ * drawings, full calculations, risk assessment and a check certificate only after issue.
  */
 import { REVIEW_NOTICE } from "@shared/review";
 import { useState, useCallback, useMemo } from "react";
@@ -72,6 +72,7 @@ export default function Calculator() {
   const [result, setResult] = useState<DesignResult | null>(null);
 
   // Project details for certificate (shown after calculation)
+  const [loadSource,setLoadSource] = useState("");
   const [projectName, setProjectName] = useState("");
   const [siteLocation, setSiteLocation] = useState("");
   const [clientName, setClientName] = useState("");
@@ -159,10 +160,11 @@ export default function Calculator() {
       return;
     }
     if (!projectName.trim()) {
-      toast.error("Please enter a project name for the certificate.");
+      toast.error("Please enter a project name for the review.");
       return;
     }
     if (!result) return;
+    if(!loadSource.trim()) {toast.error("Please enter the supplier loading reference.");return;}
 
     createCheckout.mutate({
       requestId,
@@ -170,14 +172,16 @@ export default function Calculator() {
       siteLocation: siteLocation.trim() || undefined,
       clientName: clientName.trim() || undefined,
       calculationInputs: currentInputs,
-      calculationResult: result,
+      rigId:selectedRigId,
+      loadSource,
       promotionCodeId: appliedPromo?.promotionCodeId,
     });
-  }, [isAuthenticated, projectName, siteLocation, clientName, result, currentInputs, createCheckout, appliedPromo, requestId]);
+  }, [isAuthenticated, projectName, siteLocation, clientName, result, currentInputs, createCheckout, appliedPromo, requestId,loadSource,selectedRigId]);
 
   const handleReset = useCallback(() => {
     setResult(null);
     setShowSteps(false);
+    setLoadSource("");
     setProjectName("");
     setSiteLocation("");
     setClientName("");
@@ -459,7 +463,7 @@ export default function Calculator() {
               {/* Draft watermark notice */}
               <div className="rounded-lg border-2 border-dashed border-warning/60 bg-warning/10 px-4 py-3 text-center">
                 <p className="font-heading font-bold text-sm tracking-widest text-warning uppercase">
-                  PRELIMINARY — NOT FOR CONSTRUCTION
+                  <span className="review-mark">PRELIMINARY — NOT FOR CONSTRUCTION</span>
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {REVIEW_NOTICE}
@@ -562,7 +566,7 @@ export default function Calculator() {
                 )}
               </Card>
 
-              {/* Purchase Section — Get Your Certificate */}
+              {/* Submit for engineering review */}
               <Card className="border-2 border-primary bg-gradient-to-br from-primary/5 to-primary/10">
                 <CardContent className="pt-6">
                   <div className="text-center mb-6">
@@ -625,6 +629,10 @@ export default function Calculator() {
                     </div>
 
                     {/* Promo code input */}
+                    <div>
+                      <Label htmlFor="load-source">Supplier loading sheet and revision or date</Label>
+                      <Input id="load-source" required value={loadSource} maxLength={240} onChange={e=>setLoadSource(e.target.value)} />
+                    </div>
                     <div>
                       <Label className="text-sm font-medium mb-1.5 block">Promotion Code</Label>
                       <PromoCodeInput

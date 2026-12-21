@@ -9,6 +9,7 @@ import Home from "./pages/Home";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
 const Calculator = lazy(() => import("./pages/Calculator"));
 const Reference = lazy(() => import("./pages/Reference"));
+const Status = lazy(() => import("./pages/Status"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const Account = lazy(() => import("./pages/Account"));
 const Redeem = lazy(() => import("./pages/Redeem"));
@@ -33,6 +34,7 @@ function Router() {
       <Route path="/calculator" component={Calculator} />
       <Route path="/reference" component={Reference} />
       <Route path="/payment-success" component={PaymentSuccess} />
+      <Route path="/status" component={Status} />
       <Route path="/account" component={Account} />
       <Route path="/my-designs" component={Account} />
       <Route path="/redeem" component={Redeem} />
@@ -40,7 +42,9 @@ function Router() {
       <Route path="/blog/:slug" component={BlogArticle} />
       <Route path="/cpd" component={CPD} />
       <Route path="/cpd-success" component={CpdSuccess} />
-      <Route path="/for-contractors" component={ForContractors} />
+      <Route path="/for-contractors">
+        <ForContractors />
+      </Route>
       <Route path="/partner" component={Partner} />
 
       {/* Admin routes — wrapped in AdminLayout with role check */}

@@ -165,3 +165,16 @@
     min-height: 3rem;
   }
 }
+
+@media print {
+  .review-mark {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    color: #111;
+    background: white;
+    text-align: center;
+    font: bold 12pt sans-serif;
+    z-index: 500;
+  }
+}

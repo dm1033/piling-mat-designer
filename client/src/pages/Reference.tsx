@@ -59,7 +59,7 @@ export default function Reference() {
               <span className="text-sm font-medium text-primary">BR 470 (BRE 2004)</span>
             </div>
             <h1 className="font-heading text-2xl sm:text-3xl font-bold">Design Reference Tables</h1>
-            <p className="text-muted-foreground mt-1">Quick reference for BRE470 design parameters</p>
+            <p className="text-muted-foreground mt-1">Quick reference for BR 470 (BRE 2004) design parameters</p>
           </div>
 
           {/* Image */}
@@ -380,8 +380,8 @@ export default function Reference() {
           <Card className="border-warning/30 bg-warning/5">
             <CardContent className="pt-6">
               <p className="text-sm text-muted-foreground">
-                <strong>Important:</strong> This tool implements the routine design calculations from BRE470 Appendix A.
-                It is intended for preliminary design purposes. All designs must be reviewed and approved by a
+                <strong>Important:</strong> This tool implements the routine design calculations from BR 470 (BRE 2004) Appendix A.
+                It is intended for preliminary design purposes. All designs must be reviewed by a
                 competent geotechnical engineer. Slopes greater than 1 in 10 require specialist design not covered
                 by this guide. The design method contains simplifying assumptions and cannot fully represent actual
                 soil behaviour.

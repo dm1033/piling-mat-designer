@@ -1,8 +1,21 @@
+import { snapshotHash } from "./review/integrity";
+import { locked, record, conflict } from "./review/store";
+import { deliverPending } from "./review/mail";
 import { createHash } from "node:crypto";
 import { eq, desc, sql, and, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { type Design, InsertUser, users, designs, cpdRequests, InsertCpdRequest } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import {
+  type Design,
+  reviewEvents,
+  reviewMail,
+  issuedDocuments,
+  InsertUser,
+  users,
+  designs,
+  cpdRequests,
+  InsertCpdRequest,
+} from "../drizzle/schema";
+import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -55,8 +68,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.role = user.role;
       updateSet.role = user.role;
     } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
+      values.role = "admin";
+      updateSet.role = "admin";
     }
 
     if (!values.lastSignedIn) {
@@ -80,11 +93,18 @@ export async function getUserByOpenId(openId: string) {
   const db = await getDb();
   if (!db) return undefined;
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
-export async function updateUserStripeCustomerId(userId: number, stripeCustomerId: string) {
+export async function updateUserStripeCustomerId(
+  userId: number,
+  stripeCustomerId: string
+) {
   const db = await getDb();
   if (!db) return;
   await db.update(users).set({ stripeCustomerId }).where(eq(users.id, userId));
@@ -94,7 +114,11 @@ export async function updateUserStripeCustomerId(userId: number, stripeCustomerI
 
 /** A stable reference for retries of the same checkout, without a read/increment race. */
 export function generateCertificateRef(userId: number, input: unknown): string {
-  const id = createHash("sha256").update(JSON.stringify([userId,input])).digest("hex").slice(0, 24).toUpperCase();
+  const id = createHash("sha256")
+    .update(JSON.stringify([userId, input]))
+    .digest("hex")
+    .slice(0, 24)
+    .toUpperCase();
   return "BRE470-" + new Date().getUTCFullYear() + "-" + id;
 }
 
@@ -107,13 +131,15 @@ export async function createDesign(data: {
   projectName?: string;
   siteLocation?: string;
   clientName?: string;
+  rigSource: string;
+  loadSource: string;
   calculationInputs?: unknown;
   calculationResult?: unknown;
 }): Promise<number> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  await db.insert(designs).values({
+  const submission = {
     userId: data.userId,
     certificateRef: data.certificateRef,
     amountPence: data.amountPence,
@@ -125,28 +151,69 @@ export async function createDesign(data: {
     calculationInputs: data.calculationInputs || null,
     calculationResult: data.calculationResult || null,
     certificateIssued: false,
-  }).onDuplicateKeyUpdate({set:{ certificateRef: sql`certificateRef` }});
+    sandbox: process.env.STRIPE_MODE !== "live",
+    rigSource: data.rigSource,
+    loadSource: data.loadSource,
+  };
+  await db
+    .insert(designs)
+    .values({ ...submission, snapshotHash: snapshotHash(submission) })
+    .onDuplicateKeyUpdate({ set: { certificateRef: sql`certificateRef` } });
   const row = await getDesignByCertRef(data.certificateRef);
-  if (!row || row.userId !== data.userId || row.paymentStatus !== "pending") throw new Error("Order is no longer pending");
+  if (
+    !row ||
+    row.userId !== data.userId ||
+    row.snapshotHash !== snapshotHash(submission) ||
+    row.paymentStatus !== "pending"
+  )
+    throw new Error("Order is no longer pending");
   return row.id;
 }
 
 export async function linkSession(id: number, sessionId: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  await db.update(designs).set({stripeSessionId: sessionId}).where(and(eq(designs.id, id), isNull(designs.stripeSessionId)));
+  await db
+    .update(designs)
+    .set({ stripeSessionId: sessionId })
+    .where(and(eq(designs.id, id), isNull(designs.stripeSessionId)));
   const row = await getDesignBySessionId(sessionId);
-  if (!row || row.id !== id || row.stripeSessionId !== sessionId) throw new Error("Could not link checkout");
+  if (!row || row.id !== id || row.stripeSessionId !== sessionId)
+    throw new Error("Could not link checkout");
 }
 
 /** A single row can move from pending to paid once, even under concurrent delivery. */
-export async function markDesignPaid(row: Design, intent: string, customerEmail: string, amountPence: number) {
-  const db = await getDb();
-  if (!db || !row.stripeSessionId) throw new Error("Order not available");
-  const [result] = await db.update(designs).set({
-    paymentStatus: "completed", stripePaymentIntentId: intent, customerEmail, amountPence,
-  }).where(and(eq(designs.id,row.id),eq(designs.stripeSessionId,row.stripeSessionId),eq(designs.paymentStatus,"pending")));
-  return result.affectedRows === 1;
+export async function markDesignPaid(
+  row: Design,
+  intent: string,
+  customerEmail: string,
+  amountPence: number
+) {
+  await locked(row.id, async (tx, current) => {
+    if (
+      !current.stripeSessionId ||
+      row.stripeSessionId !== current.stripeSessionId ||
+      current.sandbox !== (process.env.STRIPE_MODE === "test")
+    )
+      conflict();
+    if (current.paymentStatus !== "pending") {
+      if (current.stripePaymentIntentId !== intent) conflict();
+      return;
+    }
+    if (current.reviewState !== "DRAFT") conflict();
+    await record(tx, current, {
+      action: "payment",
+      to: "PAID_AWAITING_REVIEW",
+      mail: ["received", "owner"],
+      fields: {
+        paymentStatus: "completed",
+        stripePaymentIntentId: intent,
+        customerEmail,
+        amountPence,
+      },
+    });
+  });
+  await deliverPending(row.id);
 }
 
 /** Get a design by its Stripe checkout session ID */
@@ -161,22 +228,6 @@ export async function getDesignBySessionId(stripeSessionId: string) {
     .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
-}
-
-/** Record the outcome of emailing the official PDF pack for a design */
-export async function updateDesignPackDelivery(
-  designId: number,
-  status: "pending" | "sent" | "failed" | "manual",
-  error?: string
-): Promise<void> {
-  const db = await getDb();
-  if (!db) return;
-
-  await db.update(designs).set({
-    packEmailStatus: status,
-    packEmailedAt: status === "sent" ? new Date() : null,
-    packEmailError: error || null,
-  }).where(eq(designs.id, designId));
 }
 
 /** Get all designs for a user */
@@ -227,7 +278,9 @@ export async function countUserDesigns(userId: number): Promise<number> {
   const result = await db
     .select({ count: sql<number>`count(*)` })
     .from(designs)
-    .where(and(eq(designs.userId, userId), eq(designs.paymentStatus, "completed")));
+    .where(
+      and(eq(designs.userId, userId), eq(designs.paymentStatus, "completed"))
+    );
 
   return result[0]?.count ?? 0;
 }
@@ -239,10 +292,7 @@ export async function getAllUsers() {
   const db = await getDb();
   if (!db) return [];
 
-  const allUsers = await db
-    .select()
-    .from(users)
-    .orderBy(desc(users.createdAt));
+  const allUsers = await db.select().from(users).orderBy(desc(users.createdAt));
 
   // Get design counts per user
   const designCounts = await db
@@ -254,7 +304,9 @@ export async function getAllUsers() {
     .from(designs)
     .groupBy(designs.userId);
 
-  const countMap = new Map(designCounts.map(d => [d.userId, { total: d.total, paid: d.paid }]));
+  const countMap = new Map(
+    designCounts.map(d => [d.userId, { total: d.total, paid: d.paid }])
+  );
 
   return allUsers.map(u => ({
     id: u.id,
@@ -288,6 +340,16 @@ export async function getAllDesigns() {
       projectName: designs.projectName,
       siteLocation: designs.siteLocation,
       clientName: designs.clientName,
+      reviewState: designs.reviewState,
+      customerEmail: designs.customerEmail,
+      snapshotHash: designs.snapshotHash,
+      deliveryPending:
+        sql<number>`EXISTS (SELECT 1 FROM review_mail m WHERE m.designId = ${designs.id} AND m.sentAt IS NULL)`.mapWith(
+          Number
+        ),
+      reviewVersion: designs.reviewVersion,
+      sandbox: designs.sandbox,
+      packEmailStatus: designs.packEmailStatus,
       certificateIssued: designs.certificateIssued,
       certificateIssuedAt: designs.certificateIssuedAt,
       createdAt: designs.createdAt,
@@ -322,21 +384,43 @@ export async function getDesignByIdAdmin(designId: number) {
     .where(eq(users.id, design.userId))
     .limit(1);
 
+  const events = await db
+    .select()
+    .from(reviewEvents)
+    .where(eq(reviewEvents.designId, designId))
+    .orderBy(desc(reviewEvents.version));
+  const mail = await db
+    .select()
+    .from(reviewMail)
+    .where(eq(reviewMail.designId, designId))
+    .orderBy(desc(reviewMail.id));
+  const [doc] = await db
+    .select({ sha256: issuedDocuments.sha256 })
+    .from(issuedDocuments)
+    .where(eq(issuedDocuments.designId, designId));
   return {
     ...design,
-    user: userResult.length > 0 ? {
-      id: userResult[0].id,
-      name: userResult[0].name,
-      email: userResult[0].email,
-      role: userResult[0].role,
-    } : null,
+    events,
+    mail,
+    sha256: doc?.sha256,
+    user:
+      userResult.length > 0
+        ? {
+            id: userResult[0].id,
+            name: userResult[0].name,
+            email: userResult[0].email,
+            role: userResult[0].role,
+          }
+        : null,
   };
 }
 
 // ─── CPD Request helpers ──────────────────────────────────────────────
 
 /** Create a new CPD request */
-export async function createCpdRequest(data: Omit<InsertCpdRequest, 'id' | 'status' | 'createdAt'>): Promise<number> {
+export async function createCpdRequest(
+  data: Omit<InsertCpdRequest, "id" | "status" | "createdAt">
+): Promise<number> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
@@ -353,14 +437,14 @@ export async function getAllCpdRequests() {
   const db = await getDb();
   if (!db) return [];
 
-  return db
-    .select()
-    .from(cpdRequests)
-    .orderBy(desc(cpdRequests.createdAt));
+  return db.select().from(cpdRequests).orderBy(desc(cpdRequests.createdAt));
 }
 
 /** Update CPD request status (admin only) */
-export async function updateCpdRequestStatus(id: number, status: 'new' | 'contacted' | 'confirmed' | 'completed' | 'cancelled') {
+export async function updateCpdRequestStatus(
+  id: number,
+  status: "new" | "contacted" | "confirmed" | "completed" | "cancelled"
+) {
   const db = await getDb();
   if (!db) return;
 
@@ -368,20 +452,40 @@ export async function updateCpdRequestStatus(id: number, status: 'new' | 'contac
 }
 
 /** Update CPD request with Stripe session ID */
-export async function updateCpdStripeSession(cpdId: number, stripeSessionId: string) {
+export async function updateCpdStripeSession(
+  cpdId: number,
+  stripeSessionId: string
+) {
   const db = await getDb();
   if (!db) return;
 
-  await db.update(cpdRequests).set({ stripeSessionId }).where(eq(cpdRequests.id, cpdId));
+  await db
+    .update(cpdRequests)
+    .set({ stripeSessionId })
+    .where(eq(cpdRequests.id, cpdId));
 }
 
 /** Mark a CPD request as paid via Stripe webhook */
-export async function markCpdPaid(stripeSessionId: string, paymentIntentId: string, amountPence: number) {
+export async function markCpdPaid(
+  stripeSessionId: string,
+  paymentIntentId: string,
+  amountPence: number
+) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const [result] = await db.update(cpdRequests).set({
-    paymentStatus: "completed", stripePaymentIntentId: paymentIntentId, amountPence,
-  }).where(and(eq(cpdRequests.stripeSessionId, stripeSessionId), eq(cpdRequests.paymentStatus, "pending")));
+  const [result] = await db
+    .update(cpdRequests)
+    .set({
+      paymentStatus: "completed",
+      stripePaymentIntentId: paymentIntentId,
+      amountPence,
+    })
+    .where(
+      and(
+        eq(cpdRequests.stripeSessionId, stripeSessionId),
+        eq(cpdRequests.paymentStatus, "pending")
+      )
+    );
   return result.affectedRows === 1;
 }
 
@@ -390,17 +494,32 @@ export async function getCpdRequestById(id: number) {
   const db = await getDb();
   if (!db) return undefined;
 
-  const result = await db.select().from(cpdRequests).where(eq(cpdRequests.id, id)).limit(1);
+  const result = await db
+    .select()
+    .from(cpdRequests)
+    .where(eq(cpdRequests.id, id))
+    .limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
 /** Get admin dashboard stats */
 export async function getAdminStats() {
   const db = await getDb();
-  if (!db) return { totalUsers: 0, totalDesigns: 0, paidDesigns: 0, pendingDesigns: 0, totalRevenuePence: 0 };
+  if (!db)
+    return {
+      totalUsers: 0,
+      totalDesigns: 0,
+      paidDesigns: 0,
+      pendingDesigns: 0,
+      totalRevenuePence: 0,
+    };
 
-  const [userCount] = await db.select({ count: sql<number>`count(*)` }).from(users);
-  const [designCount] = await db.select({ count: sql<number>`count(*)` }).from(designs);
+  const [userCount] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(users);
+  const [designCount] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(designs);
   const [paidCount] = await db
     .select({ count: sql<number>`count(*)` })
     .from(designs)

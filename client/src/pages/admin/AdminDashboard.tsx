@@ -1,6 +1,13 @@
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, FileText, PoundSterling, Clock, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  Users,
+  FileText,
+  PoundSterling,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminDashboard() {
@@ -9,7 +16,9 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight">Dashboard</h1>
+        <h1 className="text-3xl font-heading font-bold tracking-tight">
+          Dashboard
+        </h1>
         <p className="text-muted-foreground mt-1">
           Overview of BRE470 Piling Mat Designer activity
         </p>
@@ -37,7 +46,7 @@ export default function AdminDashboard() {
           loading={isLoading}
         />
         <StatCard
-          title="Paid Certificates"
+          title="Paid submissions"
           value={stats?.paidDesigns}
           icon={<CheckCircle2 className="w-5 h-5" />}
           loading={isLoading}
@@ -71,15 +80,17 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
               <span className="text-muted-foreground">Product:</span>{" "}
-              <span className="font-medium">BRE470 Working Platform Design & Certificate</span>
+              <span className="font-medium">
+                BRE470 engineering review and design pack
+              </span>
             </div>
             <div>
               <span className="text-muted-foreground">Price:</span>{" "}
-              <span className="font-medium">£299.99 per design</span>
+              <span className="font-medium">£299.99 per submission</span>
             </div>
             <div>
-              <span className="text-muted-foreground">Certificate Signer:</span>{" "}
-              <span className="font-medium">David Miller, Temporary Works Designer</span>
+              <span className="text-muted-foreground">Lead reviewer</span>{" "}
+              <span className="font-medium">David Miller CEng MSc</span>
             </div>
             <div>
               <span className="text-muted-foreground">Standard:</span>{" "}

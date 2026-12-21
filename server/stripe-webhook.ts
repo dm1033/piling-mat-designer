@@ -8,7 +8,8 @@ import {
   markDesignPaid,
 } from "./db";
 import { notifyOwner } from "./_core/notification";
-import { getStripe, paymentsConfigured } from "./stripe";
+import { getStripe, stripeConfigured } from "./stripe";
+import { reconcileRefund } from "./review/refund";
 import { PRODUCT, CPD_PRODUCT } from "./products";
 
 export async function settle(session: Stripe.Checkout.Session) {
@@ -78,7 +79,7 @@ export function registerStripeWebhook(app: Express) {
     "/api/stripe/webhook",
     express.raw({ type: "application/json", limit: "1mb" }),
     async (req, res) => {
-      if (!paymentsConfigured()) return res.sendStatus(503);
+      if (!stripeConfigured()) return res.sendStatus(503);
       let event: Stripe.Event;
       try {
         event = getStripe().webhooks.constructEvent(
@@ -99,6 +100,8 @@ export function registerStripeWebhook(app: Express) {
           if (event.data.object.livemode !== live) return res.sendStatus(400);
           await settle(event.data.object);
         }
+        if (event.type === "refund.updated" || event.type === "refund.created")
+          await reconcileRefund(event.data.object);
         res.json({ received: true });
       } catch {
         // Let Stripe retry after a database outage or a webhook racing the session link.
