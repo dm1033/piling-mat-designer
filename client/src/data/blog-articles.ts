@@ -1,3 +1,4 @@
+import { REVIEW_NOTICE } from "@shared/review";
 export interface BlogArticle {
   slug: string;
   title: string;
@@ -105,7 +106,7 @@ The review fee is £299.99 per submission. Ask for a separate quote if you need 
       },
       {
         heading: "After payment",
-        content: `Payment submits your inputs for engineering review. The pack is issued only once the design has been reviewed and approved.
+        content: `${REVIEW_NOTICE}
 
 Keep your receipt. Use its reference and the email you entered at checkout to check progress and answer questions. A rejection results in a refund to the payment method used.
 

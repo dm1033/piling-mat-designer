@@ -1,3 +1,4 @@
+import { calculateDesign } from "../shared/bre470-calc";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -176,6 +177,8 @@ async function buy() {
     calculationInputs: {
       subgradeType: "cohesive" as const,
       cu: 40,
+      slopePercent: 0,
+      unusualLoading: false,
       phiPlatform: 40,
       gammaPlatform: 20,
       W: 0.7,
@@ -231,6 +234,11 @@ async function buy() {
     stripePaymentIntentId: session.payment_intent,
   });
   expect(row.calculationResult).not.toHaveProperty("summary", "tampered input");
+  // Including unrounded doubles inside the substituted audit trail.
+  expect(row.calculationInputs).toEqual(input.calculationInputs);
+  expect(row.calculationResult).toEqual(
+    calculateDesign(input.calculationInputs)
+  );
   expect(row.events).toHaveLength(1);
   expect(await caller.design.list()).toHaveLength(1);
   expect(mail.filter(m => m.to === customerEmail)).toHaveLength(1);

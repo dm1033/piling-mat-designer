@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { forgetInputs } from "@/lib/calculator-form";
 import { trpc } from "@/lib/trpc";
 import { Link, useSearch } from "wouter";
 import { REVIEW_NOTICE } from "@shared/review";
@@ -5,6 +7,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function PaymentSuccess() {
   const id = Number(new URLSearchParams(useSearch()).get("design_id"));
+  useEffect(forgetInputs, []);
   const { isAuthenticated } = useAuth();
   const { data } = trpc.design.list.useQuery(undefined, {
     enabled: isAuthenticated && Number.isSafeInteger(id) && id > 0,

@@ -97,6 +97,15 @@ export function serveStatic(
     "/assets",
     express.static(path.join(root, "assets"), { maxAge: "1y", immutable: true })
   );
+  // Public, credential-free static module only. API responses never opt into CORS.
+  app.get("/engine/br470.mjs", (_req, res, next) => {
+    res.set(
+      "Access-Control-Allow-Origin",
+      "https://www.temporaryworksconsulting.com"
+    );
+    res.set("Cache-Control", "public, max-age=0, must-revalidate");
+    next();
+  });
   app.use(express.static(root, { index: false, redirect: false }));
   app.get("*", (req, res) => {
     const status = pageStatus(req.path);

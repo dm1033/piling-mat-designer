@@ -1,0 +1,84 @@
+.calc-group {
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 20px 22px;
+  background: #fff;
+}
+.calc-group legend {
+  padding: 0 8px;
+  font-weight: 700;
+  font-size: 20px;
+}
+.calc-group legend span {
+  font-size: 14px;
+  margin-right: 10px;
+  color: #435a74;
+}
+.calc-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.calc-control {
+  display: block;
+  width: 100%;
+  font-size: 18px;
+  min-height: 48px;
+  padding: 9px 12px;
+  background: white;
+  border-radius: 5px;
+  border: 1px solid #72849a;
+  color: #0b192c;
+  font-weight: 500;
+  min-width: 0;
+}
+.calc-measure {
+  position: relative;
+}
+.calc-measure .calc-control {
+  padding-right: 60px;
+  font-variant-numeric: tabular-nums;
+}
+.calc-measure span {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 12px;
+  font-size: 14px;
+  color: #41546c;
+  pointer-events: none;
+}
+.calc-pair,
+.calc-segments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.calc-submit,
+.calc-segments button {
+  width: 100%;
+  display: block;
+  font-weight: 600;
+  font-size: 17px;
+  padding: 11px 12px;
+  border-radius: 5px;
+  border: 1px solid #0b192c;
+  min-height: 48px;
+}
+.calc-submit,
+.calc-segments button[aria-pressed="true"] {
+  background: #0b192c;
+  color: white;
+}
+.calc-control:focus-visible,
+.calc-segments button:focus-visible,
+.calc-submit:focus-visible {
+  outline: 3px solid #00609e;
+  outline-offset: 2px;
+}
+@media (max-width: 380px) {
+  .calc-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

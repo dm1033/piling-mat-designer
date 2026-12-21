@@ -1,5 +1,6 @@
 /** Rendering is private to the atomic issue operation. All subsequent reads use archived bytes. */
-import { assertIssued } from "./review/integrity";
+import { auditValue, type DesignResult } from "../shared/bre470-calc";
+import { assertIssued, assertCurrentCalculation } from "./review/integrity";
 import {
   GROUND_NOTICE,
   PROCEDURE_NOTICE,
@@ -33,14 +34,16 @@ function formatDateGB(d: Date | string | null | undefined): string {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Europe/London",
   });
 }
 
 /** Generate the full design pack as a Buffer. */
 export async function generateDesignPackPdf(design: Design): Promise<Buffer> {
   assertIssued(design);
+  assertCurrentCalculation(design);
   const inputs = (design.calculationInputs || {}) as any;
-  const result = (design.calculationResult || {}) as any;
+  const result = design.calculationResult as DesignResult;
   const issuedDate = formatDateGB(design.certificateIssuedAt);
 
   const doc = new PDFDocument({
@@ -172,6 +175,7 @@ function addFooters(doc: Doc, design: Design, issuedDate: string) {
  */
 function sanitizePdfText(value: unknown): string {
   return String(value)
+    .replace(/−/g, "-")
     .replace(/γ/g, "gamma")
     .replace(/δ/g, "delta")
     .replace(/φ/g, "phi")
@@ -182,8 +186,8 @@ function sanitizePdfText(value: unknown): string {
     .replace(/≥/g, ">=")
     .replace(/√/g, "sqrt")
     .replace(/°/g, " deg")
-    .replace(/³/g, "3")
-    .replace(/²/g, "2")
+    .replace(/³/g, "^3")
+    .replace(/²/g, "^2")
     .replace(/[′’]/g, "'");
 }
 
@@ -307,8 +311,10 @@ function certificatePages(
       : []),
   ]);
 
-  subHeading(doc, "1.4 Plant loading (EN 996)");
+  subHeading(doc, "1.4 Plant loading and site conditions");
   detailTable(doc, [
+    ["Maximum slope", String(inputs.slopePercent) + "%"],
+    ["Unusual loading", inputs.unusualLoading ? "Yes" : "No"],
     ["Track Width (W)", `${inputs?.W} m`],
     ["Effective length — case 1 (L1)", `${inputs?.L1} m`],
     ["Effective length — case 2 (L2)", `${inputs?.L2} m`],
@@ -353,7 +359,7 @@ function certificatePages(
     .text(
       `Design status: ${(result?.status || "—").toUpperCase()}${
         result?.reinforcedThickness !== undefined
-          ? `  |  Unreinforced equivalent: ${Math.ceil(((result?.unreinforcedThickness || 0) * 1000) / 25) * 25} mm`
+          ? `  |  Unreinforced equivalent: ${result.unreinforcedThicknessMm} mm`
           : ""
       }`,
       MARGIN,
@@ -366,7 +372,9 @@ function certificatePages(
     .font("Helvetica")
     .fontSize(9)
     .fillColor(INK)
-    .text(result?.summary || "", { width: CONTENT_W });
+    .text("See Section 2 for the inputs, warnings and calculation steps.", {
+      width: CONTENT_W,
+    });
   doc.moveDown(1);
 
   // A typed name is a record of an authenticated decision, never an imitated signature.
@@ -394,109 +402,124 @@ function certificatePages(
 
 // ─── 3. Calculations ────────────────────────────────────────────────────
 
-function calculationPages(doc: Doc, result: any) {
+function calculationPages(doc: Doc, result: DesignResult) {
   doc.addPage();
-  sectionHeading(doc, "2. Calculation Audit Trail");
+  sectionHeading(doc, "2. Calculation audit trail");
   doc
     .font("Helvetica")
-    .fontSize(8.5)
+    .fontSize(9)
     .fillColor(GREY)
     .text(
-      `Calculations with reference to ${CERTIFICATE.standard} — ${CERTIFICATE.standardTitle}.`
+      `Calculations with reference to ${CERTIFICATE.standard}. Engine ${result.engineVersion}. Values below retain calculation precision. “TO CONFIRM” identifies an unverified clause or table attribution.`,
+      { width: CONTENT_W }
     );
+  for (const warning of result.warnings) {
+    doc.moveDown(0.4);
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(9)
+      .fillColor(ACCENT)
+      .text(sanitizePdfText(warning), { width: CONTENT_W });
+  }
   doc.moveDown(0.8);
 
-  const steps: any[] = Array.isArray(result?.steps) ? result.steps : [];
-  steps.forEach((step, idx) => {
-    const values =
-      step.values && typeof step.values === "object"
-        ? Object.entries(step.values)
-        : [];
-    const estH = 60 + values.length * 12;
-    ensureSpace(doc, Math.min(estH, 300));
-
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(10)
-      .fillColor(INK)
-      .text(`2.${idx + 1}  ${sanitizePdfText(step.title)}   `, {
-        continued: true,
-      });
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(8)
-      .fillColor(
-        step.status === "fail"
-          ? "#b91c1c"
-          : step.status === "warning"
-            ? "#b45309"
-            : step.status === "pass"
-              ? "#15803d"
-              : GREY
-      )
-      .text(`[${String(step.status || "info").toUpperCase()}]`);
-    doc
-      .font("Helvetica")
-      .fontSize(8.5)
-      .fillColor(GREY)
-      .text(sanitizePdfText(step.description || ""), { width: CONTENT_W });
-    if (step.formula) {
-      doc.moveDown(0.2);
+  const labelW = 101,
+    valueW = 126;
+  const formulaW = CONTENT_W - labelW - valueW - 16;
+  const formulaX = MARGIN + labelW + 8,
+    valueX = MARGIN + CONTENT_W - valueW;
+  for (let index = 0; index < result.steps.length; index++) {
+    const step = result.steps[index];
+    const heading = (continued: boolean) => {
+      const title = `2.${index + 1}  ${step.title}${continued ? " (continued)" : ""}`;
       doc
+        .font("Helvetica-Bold")
+        .fontSize(10)
+        .fillColor(INK)
+        .text(sanitizePdfText(title), MARGIN, doc.y, { width: CONTENT_W });
+      doc
+        .font("Helvetica")
+        .fontSize(8)
+        .fillColor(GREY)
+        .text(sanitizePdfText(step.reference), { width: CONTENT_W });
+      const y = doc.y + 5;
+      doc.rect(MARGIN, y, CONTENT_W, 17).fill(INK);
+      doc
+        .font("Helvetica-Bold")
+        .fontSize(8)
+        .fillColor("#ffffff")
+        .text("Quantity", MARGIN + 4, y + 4, { lineBreak: false })
+        .text("Formula and substituted values", formulaX, y + 4, {
+          lineBreak: false,
+        })
+        .text("Result and units", valueX, y + 4, {
+          width: valueW - 4,
+          align: "right",
+        });
+      doc.x = MARGIN;
+      doc.y = y + 17;
+    };
+    ensureSpace(doc, 105);
+    heading(false);
+    for (const entry of step.lines) {
+      const name = sanitizePdfText(entry.symbol);
+      const formula = sanitizePdfText(entry.formula);
+      const substitution = sanitizePdfText(entry.substitution);
+      const value = sanitizePdfText(auditValue(entry));
+      const labelH = doc
+        .font("Helvetica-Bold")
+        .fontSize(8.5)
+        .heightOfString(name, { width: labelW - 4 });
+      const formulaH = doc
+        .font("Helvetica")
+        .fontSize(8.5)
+        .heightOfString(formula, { width: formulaW });
+      const subH = doc
         .font("Courier")
+        .fontSize(8)
+        .heightOfString(substitution, { width: formulaW });
+      const valueH = doc
+        .font("Helvetica-Bold")
+        .fontSize(8.5)
+        .heightOfString(value, { width: valueW - 4 });
+      const height = Math.ceil(
+        Math.max(labelH, formulaH + subH + 2, valueH) + 9
+      );
+      if (doc.y + height > A4[1] - MARGIN - 24) {
+        doc.addPage();
+        heading(true);
+      }
+      const y = doc.y;
+      doc
+        .font("Helvetica-Bold")
         .fontSize(8.5)
         .fillColor(INK)
-        .text(sanitizePdfText(step.formula), { width: CONTENT_W });
-    }
-    doc.moveDown(0.2);
-    for (const [key, val] of values) {
-      ensureSpace(doc, 12);
-      const y = doc.y;
+        .text(name, MARGIN + 4, y + 4, { width: labelW - 4 });
       doc
         .font("Helvetica")
         .fontSize(8.5)
         .fillColor(GREY)
-        .text(sanitizePdfText(key), MARGIN + 12, y, {
-          width: CONTENT_W * 0.5,
-          lineBreak: false,
-        });
+        .text(formula, formulaX, y + 4, { width: formulaW });
       doc
-        .font("Courier-Bold")
-        .fontSize(8.5)
+        .font("Courier")
+        .fontSize(8)
         .fillColor(INK)
-        .text(sanitizePdfText(val), MARGIN + CONTENT_W * 0.55, y, {
-          width: CONTENT_W * 0.45 - 12,
-          align: "right",
-        });
+        .text(substitution, formulaX, y + 6 + formulaH, { width: formulaW });
+      doc
+        .font("Helvetica-Bold")
+        .fontSize(8.5)
+        .text(value, valueX, y + 4, { width: valueW - 4, align: "right" });
+      doc
+        .moveTo(MARGIN, y + height)
+        .lineTo(MARGIN + CONTENT_W, y + height)
+        .lineWidth(0.5)
+        .strokeColor(RULE)
+        .stroke();
       doc.x = MARGIN;
-      doc.y = y + 12;
+      doc.y = y + height;
     }
-    ensureSpace(doc, 16);
-    const ry = doc.y;
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(9)
-      .fillColor(INK)
-      .text("Result:", MARGIN + 12, ry + 2, { lineBreak: false });
-    doc
-      .font("Courier-Bold")
-      .fontSize(9)
-      .text(
-        `${sanitizePdfText(step.result)} ${sanitizePdfText(step.unit || "")}`,
-        MARGIN + CONTENT_W * 0.55,
-        ry + 2,
-        { width: CONTENT_W * 0.45 - 12, align: "right" }
-      );
-    doc.x = MARGIN;
-    doc.y = ry + 16;
-    doc
-      .moveTo(MARGIN, doc.y)
-      .lineTo(MARGIN + CONTENT_W, doc.y)
-      .lineWidth(0.5)
-      .strokeColor(RULE)
-      .stroke();
-    doc.moveDown(0.6);
-  });
+    doc.y += 15;
+  }
 }
 
 // ─── 4. Drawings ────────────────────────────────────────────────────────
@@ -508,7 +531,7 @@ function titleBlock(
   drawingTitle: string,
   drawingNo: string
 ) {
-  const h = 58;
+  const h = 72;
   const y = A4[1] - MARGIN - 24 - h;
   doc.rect(MARGIN, y, CONTENT_W, h).lineWidth(1).strokeColor(INK).stroke();
   const col = CONTENT_W / 3;
@@ -535,12 +558,20 @@ function titleBlock(
     `${design.certificateRef}-${drawingNo} / ${design.revision}`,
     MARGIN + 2 * col + 6,
     y + 15,
-    { width: col - 12 }
+    { width: col - 12, height: 36 }
   );
   doc.font("Helvetica").fontSize(6.5).fillColor(GREY);
-  doc.text(`REVIEWER: ${design.reviewerName}`, MARGIN + 6, y + 36);
-  doc.text(`DATE: ${issuedDate}`, MARGIN + col + 6, y + 36);
-  doc.text("SCALE: NTS   STATUS: ISSUED", MARGIN + 2 * col + 6, y + 36, {
+  doc.text(`REVIEWER: ${design.reviewerName}`, MARGIN + 6, y + 51, {
+    width: col - 12,
+    height: 17,
+    ellipsis: true,
+  });
+  doc.text(`DATE: ${issuedDate}`, MARGIN + col + 6, y + 51, {
+    width: col - 12,
+    height: 17,
+    ellipsis: true,
+  });
+  doc.text("SCALE: NTS   STATUS: ISSUED", MARGIN + 2 * col + 6, y + 51, {
     width: col - 12,
   });
 }

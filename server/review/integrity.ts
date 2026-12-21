@@ -1,11 +1,8 @@
 import { createHash } from "node:crypto";
 import type { Design } from "../../drizzle/schema";
 import { TRPCError } from "@trpc/server";
-import {
-  calculateDesign,
-  type DesignInputs,
-} from "../../client/src/lib/bre470-calc";
-import { PILING_RIGS } from "../../client/src/lib/rig-database";
+import { calculateDesign, type DesignInputs } from "../../shared/bre470-calc";
+import { getRigById, rigProvenance } from "../../shared/rig-database";
 import { z } from "zod";
 
 export function sha256(data: string | Buffer) {
@@ -72,69 +69,66 @@ export function approvalHash(row: Design) {
   ]);
 }
 
-const positive = z.number().positive().finite();
+// This schema strips client-only fields. The pure engine is the single source
+// for limits, refusal messages, arithmetic and the trace saved for the reviewer.
 const basic = {
-  phiPlatform: z.number().min(35).max(45),
-  gammaPlatform: positive,
-  W: positive,
-  L1: positive,
-  L2: positive,
-  q1k: positive,
-  q2k: positive,
+  slopePercent: z.number(),
+  unusualLoading: z.boolean(),
+  phiPlatform: z.number(),
+  gammaPlatform: z.number(),
+  W: z.number(),
+  L1: z.number(),
+  L2: z.number(),
+  q1k: z.number(),
+  q2k: z.number(),
   useReinforcement: z.boolean(),
-  Tult: positive.optional(),
+  Tult: z.number().optional(),
 };
-export const submissionInputs = z
-  .discriminatedUnion("subgradeType", [
-    z.object({
-      ...basic,
-      subgradeType: z.literal("cohesive"),
-      cu: z.number().min(20).max(80),
-    }),
-    z.object({
-      ...basic,
-      subgradeType: z.literal("granular"),
-      phiSubgrade: z.number().min(25).max(50),
-      gammaSubgrade: positive,
-      waterTableNear: z
-        .boolean()
-        .refine(v => !v, "Bespoke assessment required for a high water table"),
-    }),
-  ])
-  .refine(
-    v => !v.useReinforcement || !!v.Tult,
-    "Reinforcement strength required"
-  );
+export const submissionInputs = z.discriminatedUnion("subgradeType", [
+  z.object({ ...basic, subgradeType: z.literal("cohesive"), cu: z.number() }),
+  z.object({
+    ...basic,
+    subgradeType: z.literal("granular"),
+    phiSubgrade: z.number(),
+    gammaSubgrade: z.number(),
+    waterTableNear: z.boolean(),
+  }),
+]);
 
 export function calculateSubmission(input: DesignInputs, rigId?: string) {
   const result = calculateDesign(input);
-  if (
-    !result.platformRequired ||
-    result.designThicknessMm <= 0 ||
-    result.status === "fail" ||
-    !result.platformMaterialAdequate ||
-    !Number.isFinite(result.designThicknessMm) ||
-    result.designThicknessMm >= 3000
-  ) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Bespoke assessment required. Review the calculation warnings.",
-    });
-  }
-  const rig = PILING_RIGS.find(r => r.id === rigId);
+  if (result.status === "refuse")
+    throw new TRPCError({ code: "BAD_REQUEST", message: result.reason });
+  const rig = getRigById(rigId);
   if (rigId && !rig)
     throw new TRPCError({
       code: "BAD_REQUEST",
       message: "Unknown plant model.",
     });
+  const changed =
+    rig && (rig.W !== input.W || rig.L1 !== input.L1 || rig.L2 !== input.L2);
   const rigSource = rig
-    ? [
-        rig.manufacturer,
-        rig.model,
-        "Catalogue selection, source date unverified. Confirm actual geometry.",
-      ].join(" ")
+    ? rigProvenance(rig) +
+      (changed
+        ? " · customer edited geometry"
+        : " · confirm geometry with the supplier")
     : "Manual geometry supplied by customer";
   return { calculationResult: result, rigSource };
+}
+
+// Do not treat pre-screening snapshots as current when starting a decision
+// or issuing. Existing issued documents are still served from their archive.
+export function assertCurrentCalculation(row: Design) {
+  const result = calculateDesign(row.calculationInputs);
+  if (
+    result.status === "refuse" ||
+    digest(result) !== digest(row.calculationResult)
+  )
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message:
+        "Calculation is outside scope or has changed. A new submission is required.",
+    });
 }
 
 export function assertSnapshot(row: Design) {

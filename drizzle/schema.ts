@@ -7,7 +7,6 @@ import {
   timestamp,
   varchar,
   boolean,
-  json,
   customType,
   index,
   uniqueIndex,
@@ -32,6 +31,25 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
+// MySQL's binary JSON number formatting can change a double by one ULP
+// when read back. Keep the exact JSON payload as text *inside* the existing
+// JSON column. No lossy rounding, no DDL and no rewrite of legacy objects.
+const exactCalculation = customType<{ data: unknown; driverData: string }>({
+  dataType: () => "json",
+  toDriver: value =>
+    JSON.stringify({
+      encoding: "exact-json-v1",
+      payload: JSON.stringify(value),
+    }),
+  fromDriver: value => {
+    const stored = typeof value === "string" ? JSON.parse(value) : value;
+    if (stored?.encoding !== "exact-json-v1") return stored;
+    if (Object.keys(stored).length !== 2 || typeof stored.payload !== "string")
+      throw new Error("Invalid calculation envelope");
+    return JSON.parse(stored.payload);
+  },
+});
+
 /**
  * A submission remains preliminary until an explicit, named review and issue.
  */
@@ -53,8 +71,8 @@ export const designs = mysqlTable("designs", {
   siteLocation: varchar("siteLocation", { length: 256 }),
   clientName: varchar("clientName", { length: 256 }),
   /** Full calculation inputs and results stored as JSON */
-  calculationInputs: json("calculationInputs"),
-  calculationResult: json("calculationResult"),
+  calculationInputs: exactCalculation("calculationInputs"),
+  calculationResult: exactCalculation("calculationResult"),
   reviewState: mysqlEnum("reviewState", reviewStates)
     .default("DRAFT")
     .notNull(),
