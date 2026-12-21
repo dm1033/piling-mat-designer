@@ -1,3 +1,5 @@
+import { serviceCounts } from "./analytics";
+import { startChoices, TERMS_VERSION } from "../shared/terms";
 import { authMode } from "./_core/sdk";
 import { reviewRouter } from "./review/router";
 import { calculateSubmission, submissionInputs } from "./review/integrity";
@@ -67,6 +69,8 @@ export const appRouter = router({
       .input(
         z.object({
           requestId: z.uuid(),
+          termsVersion: z.literal(TERMS_VERSION),
+          startChoice: z.enum(startChoices),
           projectName: z
             .string()
             .trim()
@@ -97,6 +101,8 @@ export const appRouter = router({
           clientName: input.clientName || undefined,
           calculationInputs: input.calculationInputs,
           loadSource: input.loadSource,
+          termsVersion: input.termsVersion,
+          startChoice: input.startChoice,
           ...calculateSubmission(input.calculationInputs, input.rigId),
         });
 
@@ -387,6 +393,7 @@ export const appRouter = router({
 
   // Admin panel procedures (role === 'admin' only)
   admin: router({
+    activity: adminProcedure.query(() => serviceCounts()),
     /** Dashboard stats: user count, design count, revenue */
     stats: adminProcedure.query(async () => {
       const stats = await getAdminStats();

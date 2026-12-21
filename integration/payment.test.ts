@@ -1,3 +1,4 @@
+import { TERMS_VERSION, type StartChoice, receiptTerms } from "../shared/terms";
 import { calculateDesign } from "../shared/bre470-calc";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createServer } from "node:http";
@@ -165,13 +166,15 @@ async function webhook(type: string, object: unknown) {
   );
   return res.status;
 }
-async function buy() {
+async function buy(startChoice: StartChoice = "business") {
   const openId = randomUUID();
   await db.upsertUser({ openId, email: customerEmail, name: "Test customer" });
   const user = (await db.getUserByOpenId(openId))!;
   const caller = as(user);
   const input = {
     requestId: randomUUID(),
+    termsVersion: TERMS_VERSION,
+    startChoice,
     projectName: "Isolated checkout",
     // Existing repository regression fixture. No engineering expected value is asserted.
     calculationInputs: {
@@ -243,7 +246,14 @@ async function buy() {
   expect(await caller.design.list()).toHaveLength(1);
   expect(mail.filter(m => m.to === customerEmail)).toHaveLength(1);
   expect(mail.filter(m => m.to === "owner@example.test")).toHaveLength(1);
-  expect(mail.find(m => m.to === customerEmail)?.text).toContain(REVIEW_NOTICE);
+  const receipt = mail.find(m => m.to === customerEmail)?.text;
+  expect(receipt).toContain(REVIEW_NOTICE);
+  expect(receipt).toContain(receiptTerms(TERMS_VERSION, startChoice));
+  expect(row).toMatchObject({
+    startChoice,
+    termsVersion: TERMS_VERSION,
+    checkoutStartedAt: expect.any(Date),
+  });
   expect(mail.every(m => !m.attachments?.length)).toBe(true);
   await expect(caller.design.createCheckout(input)).rejects.toThrow(
     "no longer pending"
@@ -427,4 +437,119 @@ it("blocks approval of an altered snapshot", async () => {
       confirmed: true,
     })
   ).rejects.toThrow("altered");
+});
+
+it("holds deferred personal orders without blocking a full refund", async () => {
+  const { designId, key, detail } = await buy("consumer_later");
+  const row = await detail();
+  expect(row.reviewNotBefore?.getTime()).toBeGreaterThan(
+    Date.now() + 13 * 86_400_000
+  );
+  expect(await guest.review.status(key)).toMatchObject({
+    reviewNotBefore: row.reviewNotBefore,
+  });
+  await expect(
+    reviewer.review.action({ designId, version: 1, action: "begin" })
+  ).rejects.toThrow("cancellation period");
+  expect((await detail()).reviewVersion).toBe(1);
+  await reviewer.review.action({
+    designId,
+    version: 1,
+    action: "reject",
+    note: "Cancelled before starting",
+    confirmed: true,
+  });
+  expect((await guest.review.status(key)).state).toBe("REJECTED_REFUNDED");
+  expect(refundCalls).toBe(1);
+});
+
+it("permits an express start and detects a later change to the recorded choice", async () => {
+  const { designId, detail } = await buy("consumer_now");
+  expect((await detail()).reviewNotBefore).toBeNull();
+  await reviewer.review.action({ designId, version: 1, action: "begin" });
+  const connection = await database();
+  await connection
+    .update(designs)
+    .set({ startChoice: "business" })
+    .where(eq(designs.id, designId));
+  await expect(
+    reviewer.review.action({
+      designId,
+      version: 2,
+      action: "approve",
+      note: "Fixture",
+      revision: "T01",
+      confirmed: true,
+    })
+  ).rejects.toThrow("altered");
+});
+
+it("reports one session and payment for a retried checkout with repeated signed deliveries", async () => {
+  const before = await reviewer.admin.activity();
+  expect(before.sandbox).toBe(true);
+  const { caller, pay } = await buy();
+  expect(await pay()).toBe(200);
+  await expect(caller.admin.activity()).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+  await expect(guest.admin.activity()).rejects.toThrow();
+  const after = await reviewer.admin.activity();
+  expect(after.events).toEqual({
+    ...before.events,
+    checkout_started: before.events.checkout_started + 1,
+    payment_completed: before.events.payment_completed + 1,
+  });
+  expect(JSON.stringify(after)).not.toContain(customerEmail);
+});
+
+it("accepts only anonymous browser counts, respects privacy signals and ignores forged orders", async () => {
+  const before = await reviewer.admin.activity();
+  const post = async (
+    body: unknown,
+    headers: Record<string, string> = {},
+    suffix = ""
+  ) => {
+    const response = await fetch(
+      "http://127.0.0.1:" + port(app) + "/api/count" + suffix,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          origin: process.env.PUBLIC_ORIGIN!,
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      }
+    );
+    expect(response.headers.get("set-cookie")).toBeNull();
+    return response.status;
+  };
+  const run = { event: "calculation_run" };
+  const quote = { event: "quote_clicked" };
+  expect(await post({ event: "payment_completed" })).toBe(400);
+  expect(await post({ event: "checkout_started" })).toBe(400);
+  expect(await post({ ...run, email: customerEmail })).toBe(400);
+  expect(await post([run])).toBe(400);
+  expect(await post(quote, {}, "?extra=1")).toBe(400);
+  expect(await post(quote, { origin: "https://untrusted.example" })).toBe(403);
+  expect(await post(quote, { "sec-gpc": "1" })).toBe(204);
+  expect(await post(run, { dnt: "1" })).toBe(204);
+  const original = process.env.ANALYTICS_ENABLED;
+  try {
+    process.env.ANALYTICS_ENABLED = "0";
+    expect(await post(quote)).toBe(204);
+    expect((await reviewer.admin.activity()).enabled).toBe(false);
+  } finally {
+    if (original === undefined) delete process.env.ANALYTICS_ENABLED;
+    else process.env.ANALYTICS_ENABLED = original;
+  }
+  expect((await reviewer.admin.activity()).events).toEqual(before.events);
+  expect(
+    await Promise.all([post(run), post(run), post(run), post(quote)])
+  ).toEqual([204, 204, 204, 204]);
+  expect((await reviewer.admin.activity()).events).toEqual({
+    ...before.events,
+    calculation_run: before.events.calculation_run + 3,
+    quote_clicked: before.events.quote_clicked + 1,
+  });
 });

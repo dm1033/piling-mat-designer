@@ -20,7 +20,9 @@ export default mergeConfig(
   { ...config, test: { ...config.test, include: [] } },
   defineConfig({
     test: {
-      include: ["integration/**/*.test.ts"],
+      include: process.env.BRE470_LOCAL_REHEARSAL
+        ? ["integration/review.browser.ts"]
+        : ["integration/**/*.test.ts"],
       fileParallelism: false,
       testTimeout: 30000,
       env: {
@@ -32,6 +34,9 @@ export default mergeConfig(
         BUILT_IN_FORGE_API_URL: "",
         BUILT_IN_FORGE_API_KEY: "",
         SMTP_HOST: "",
+        EMAIL_FROM: "mail@example.test",
+        EMAIL_BCC: "",
+        ANALYTICS_ENABLED: "1",
         S3_BUCKET: "",
       },
     },

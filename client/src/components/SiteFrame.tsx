@@ -1,3 +1,5 @@
+import { changePageHead } from "@/lib/page-head";
+import { countQuote } from "@/lib/count";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
@@ -7,9 +9,7 @@ import { getLoginUrl } from "@/const";
 import PwaInstallPrompt from "./PwaInstallPrompt";
 import "./site-frame.css";
 
-export const CONSULTANCY = "https://www.temporaryworksconsulting.com";
-export const QUOTE_URL =
-  CONSULTANCY + "/quote.html?need=working-platform-piling-mat";
+import { CONSULTANCY, QUOTE_URL } from "@shared/service";
 
 function Brand({ footer = false }: { footer?: boolean }) {
   const content = (
@@ -101,12 +101,11 @@ function Header({ path }: { path: string }) {
 }
 
 function Footer() {
-  const [wide, setWide] = useState(
-    () => window.matchMedia("(min-width: 980px)").matches
-  );
+  const [wide, setWide] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 980px)");
     const update = () => setWide(mq.matches);
+    update();
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
   }, []);
@@ -171,10 +170,15 @@ function Footer() {
           Shelton Street, Covent Garden, London WC2H 9JQ · £2m Professional
           Indemnity · £10m Public Liability
         </p>
+        <nav className="tw-policies" aria-label="Calculator policies">
+          <Link href="/terms">Paid pack terms</Link>
+          <Link href="/privacy">Privacy policy</Link>
+          <Link href="/cookies">Cookie notice</Link>
+        </nav>
         <div className="tw-foot-last">
           <p>
-            © {new Date().getFullYear()} Temporary Works Consulting &amp;
-            Design Ltd. All rights reserved.
+            © <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}
+            Temporary Works Consulting &amp; Design Ltd. All rights reserved.
           </p>
           <p>
             Director David J. Miller · MSc · CEng MICE · PMI-CP · PRINCE2 · Tech
@@ -193,6 +197,7 @@ export default function SiteFrame({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (previous.current === path) return;
     previous.current = path;
+    changePageHead(path);
     if (!window.location.hash) {
       window.scrollTo({ top: 0, behavior: "instant" });
       main.current?.focus({ preventScroll: true });
@@ -200,7 +205,12 @@ export default function SiteFrame({ children }: { children: ReactNode }) {
   }, [path]);
   if (path === "/admin" || path.startsWith("/admin/")) return <>{children}</>;
   return (
-    <div className="tw-site" data-route={path}>
+    <div
+      className="tw-site"
+      data-route={path}
+      onClickCapture={countQuote}
+      onAuxClickCapture={countQuote}
+    >
       <Header path={path} key={path} />
       <main id="main" ref={main} tabIndex={-1}>
         {children}

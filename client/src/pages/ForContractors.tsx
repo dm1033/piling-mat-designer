@@ -1,3 +1,4 @@
+import { CONTACT, QUOTE_URL } from "@shared/service";
 import { Link } from "wouter";
 import {
   GROUND_NOTICE,
@@ -39,8 +40,8 @@ export default function ForContractors({
               className="underline py-3"
               href={
                 partner
-                  ? "mailto:temporaryworksconsultingltd@outlook.com?subject=BRE470%20Demo%20Request"
-                  : "https://www.temporaryworksconsulting.com/quote.html?need=working-platform-piling-mat"
+                  ? "mailto:" + CONTACT + "?subject=BRE470%20Demo%20Request"
+                  : QUOTE_URL
               }
             >
               {partner

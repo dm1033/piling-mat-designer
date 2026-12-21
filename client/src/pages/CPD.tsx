@@ -3,7 +3,8 @@
  * "BR 470 (BRE 2004) Made simple" — Paid CPD talk for piling contractors & TWCs
  * Payment: Card + PayPal + Google Pay + Apple Pay via Stripe Checkout
  */
-import { useState } from "react";
+import InteractiveFields from "@/components/InteractiveFields";
+import { useState, useEffect } from "react";
 import { Link, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,7 +68,8 @@ const PAYMENT_METHODS = [
 
 export default function CPD() {
   const searchString = useSearch();
-  const cancelled = new URLSearchParams(searchString).get("cancelled");
+  const [cancelled,setCancelled]=useState(false);
+  useEffect(()=>setCancelled(new URLSearchParams(searchString).has("cancelled")),[searchString]);
   const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
 
   const [form, setForm] = useState({
@@ -265,7 +267,8 @@ export default function CPD() {
 
           <Card>
             <CardContent className="pt-6">
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit}>
+              <InteractiveFields className="space-y-5">
                 {/* Contact Details */}
                 <div className="space-y-4">
                   <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider">
@@ -429,8 +432,10 @@ export default function CPD() {
 
                 <p className="text-xs text-muted-foreground text-center">
                   By submitting this form, you agree to be contacted by Temporary Works Consulting &amp; Design Ltd
-                  regarding your CPD presentation. Payment is processed securely by Stripe.
+                  regarding your CPD presentation. Stripe processes the payment. See our{" "}
+                  <a className="underline" href="/privacy" target="_blank" rel="noopener">privacy policy (new tab)</a>.
                 </p>
+              </InteractiveFields>
               </form>
             </CardContent>
           </Card>

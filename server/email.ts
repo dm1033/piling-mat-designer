@@ -1,3 +1,4 @@
+import { receiptTerms } from "../shared/terms";
 import nodemailer from "nodemailer";
 import { z } from "zod";
 import {
@@ -74,6 +75,15 @@ export function messageFor(row: Design, kind: MailKind, note?: string | null) {
       test + subject,
       "Reference " + row.certificateRef,
       details,
+      ...((kind === "received" || kind === "owner") && row.reviewNotBefore
+        ? [
+            "Review may start from " +
+              row.reviewNotBefore.toLocaleDateString("en-GB", {
+                timeZone: "Europe/London",
+              }) +
+              " after the consumer cancellation period.",
+          ]
+        : []),
       owner
         ? admin
         : "Check your submission with this reference and your checkout email at " +
@@ -83,6 +93,9 @@ export function messageFor(row: Design, kind: MailKind, note?: string | null) {
       PLATFORM_NOTICE,
       CERTIFICATE.company,
       CERTIFICATE.email,
+      ...(kind === "received" && row.termsVersion && row.startChoice
+        ? [receiptTerms(row.termsVersion, row.startChoice)]
+        : []),
     ].join("\n\n"),
   };
 }

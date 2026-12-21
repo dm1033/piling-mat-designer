@@ -508,3 +508,17 @@ body {
 .tw-eyebrow-dark {
   color: #f1ce90;
 }
+
+.tw-policies {
+  display: flex;
+  gap: 6px 26px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-block: 8px;
+}
+.tw-policies a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+}

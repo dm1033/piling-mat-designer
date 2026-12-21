@@ -30,6 +30,13 @@ export default function Status() {
           Use the reference from your receipt and the email you entered at
           checkout. No account is needed.
         </p>
+        <p className="text-sm">
+          Keep both details private. Read the{" "}
+          <Link href="/privacy" className="underline">
+            privacy policy
+          </Link>
+          .
+        </p>
         <form
           className="space-y-5 border rounded-lg p-5 sm:p-7 bg-white"
           onSubmit={e => {
@@ -90,6 +97,17 @@ export default function Status() {
               {statusLabel(found.state, found.payment)}
             </h2>
             <p className="font-mono break-all text-xs">{found.reference}</p>
+            {found.state === "PAID_AWAITING_REVIEW" &&
+              found.reviewNotBefore && (
+                <p>
+                  You chose to wait for the cancellation period to end. Review
+                  can start from{" "}
+                  {found.reviewNotBefore.toLocaleDateString("en-GB", {
+                    timeZone: "Europe/London",
+                  })}
+                  .
+                </p>
+              )}
             {reply.isSuccess && (
               <p>Thank you. Your reply is in the reviewer’s queue.</p>
             )}

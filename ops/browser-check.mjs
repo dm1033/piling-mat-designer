@@ -1,6 +1,7 @@
 // Run against the compiled UI and a loopback-only instance. Never points at
 // a deployed application or requires a database, login or payment credentials.
 import assert from "node:assert/strict";
+import { verifyHome, verifyPublicResponses } from "./public-check.mjs";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
@@ -31,6 +32,7 @@ try {
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
   });
+  await verifyPublicResponses(origin, browser);
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     locale: "en-GB",
@@ -38,6 +40,14 @@ try {
   });
   page.setDefaultTimeout(7000);
   const errors = [];
+  const events = [];
+  // A same-origin cookie would normally be sent. Counting explicitly omits it.
+  await page
+    .context()
+    .addCookies([{ url: origin, name: "test_only", value: "omit" }]);
+  page.on("request", request => {
+    if (request.url() === origin + "/api/count") events.push(request);
+  });
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", request => {
     if (new URL(request.request().url()).origin === origin)
@@ -74,6 +84,7 @@ try {
   await page.goto(origin + "/");
   await page.getByRole("heading", { level: 1 }).waitFor();
   await scan("Home");
+  await verifyHome(page, scan);
   await page
     .getByRole("link", { name: "Start free calculation", exact: true })
     .first()
@@ -113,6 +124,12 @@ try {
   for (const [id, value] of Object.entries(values))
     await field(id).fill(String(value));
   await state("pass");
+  await page.waitForFunction(
+    () =>
+      performance
+        .getEntriesByType("resource")
+        .filter(entry => entry.name.endsWith("/api/count")).length >= 2
+  );
   await field("review").waitFor();
   const result = await page.evaluate(async fields => {
     const { calculateDesign } = await import("/engine/br470.mjs");
@@ -180,6 +197,16 @@ try {
   await field("Tult").fill("30");
   await state("warning");
   await scan("Reinforced");
+  assert.deepEqual(
+    events.map(request => request.postDataJSON()),
+    [{ event: "quote_clicked" }, { event: "calculation_run" }]
+  );
+  for (const request of events) {
+    assert.equal(request.method(), "POST");
+    const headers = await request.allHeaders();
+    assert.equal(headers.cookie, undefined);
+    assert.equal(headers.referer, undefined);
+  }
   assert.deepEqual(errors, []);
   console.log(
     `Browser checks passed, including all ${sheets.length} print warnings.`

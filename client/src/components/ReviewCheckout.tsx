@@ -1,3 +1,12 @@
+import {
+  startChoices,
+  startLabels,
+  earlyRequest,
+  laterRequest,
+  TERMS_VERSION,
+  type StartChoice,
+} from "@shared/terms";
+import { PRICE_PENCE, TIMING } from "@shared/service";
 import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -16,6 +25,8 @@ export default function ReviewCheckout({
 }) {
   const { isAuthenticated, loading } = useAuth();
   const product = trpc.design.product.useQuery();
+  const [start, setStart] = useState<StartChoice | "">("");
+  const auth = trpc.auth.enabled.useQuery();
   const [requestId] = useState(() => crypto.randomUUID());
   const [promo, setPromo] = useState<AppliedPromo | null>(null);
   const [storageError, setStorageError] = useState(false);
@@ -25,8 +36,8 @@ export default function ReviewCheckout({
       window.location.assign(checkoutUrl);
     },
   });
-  const price = promo?.discountedDesignPrice ?? 29999;
-  const enabled = product.data?.available;
+  const price = promo?.discountedDesignPrice ?? PRICE_PENCE;
+  const enabled = product.data?.available && (isAuthenticated || auth.data);
   const action = "Submit for engineering review — £" + (price / 100).toFixed(2);
   return (
     <section
@@ -36,7 +47,20 @@ export default function ReviewCheckout({
     >
       <h2 className="text-xl font-bold">Engineering review</h2>
       <p>{REVIEW_NOTICE}</p>
-      {loading || product.isLoading ? (
+      <p className="text-slate-700">
+        {TIMING} A rejection results in a full refund of the amount paid.
+      </p>
+      <p className="text-sm">
+        <a href="/terms" className="underline" rel="noopener" target="_blank">
+          Paid pack terms
+        </a>{" "}
+        and{" "}
+        <a href="/privacy" className="underline" rel="noopener" target="_blank">
+          privacy policy
+        </a>{" "}
+        open in a new tab so you can keep your entries.
+      </p>
+      {loading || auth.isLoading || product.isLoading ? (
         <p role="status">Checking availability…</p>
       ) : !enabled ? (
         <p className="text-slate-700">
@@ -76,7 +100,10 @@ export default function ReviewCheckout({
             e.preventDefault();
             const data = new FormData(e.currentTarget);
             const field = (key: string) => String(data.get(key) || "").trim();
+            if (!start || field("terms") !== TERMS_VERSION) return;
             purchase.mutate({
+              termsVersion: TERMS_VERSION,
+              startChoice: start,
               requestId,
               projectName: field("projectName"),
               clientName: field("clientName") || undefined,
@@ -129,6 +156,52 @@ export default function ReviewCheckout({
               appliedPromo={promo}
               disabled={purchase.isPending}
             />
+            <label className="calc-label" htmlFor="review-start">
+              Order type and start of work
+            </label>
+            <select
+              className="calc-control"
+              name="start"
+              id="review-start"
+              required
+              value={start}
+              aria-describedby="start-help"
+              onChange={e => setStart(e.target.value as StartChoice | "")}
+            >
+              <option value="">Choose an option</option>
+              {startChoices.map(key => (
+                <option value={key} key={key}>
+                  {startLabels[key]}
+                </option>
+              ))}
+            </select>
+            <p
+              id="start-help"
+              className="text-sm text-slate-700"
+              aria-live="polite"
+            >
+              {start === "consumer_later"
+                ? laterRequest
+                : start === "consumer_now"
+                  ? earlyRequest
+                  : "Choose a personal order if buying as a consumer. You can ask us to start early or wait for your cancellation period to end."}
+            </p>
+            <label className="terms-accept">
+              <input
+                key={start}
+                type="checkbox"
+                name="terms"
+                required
+                value={TERMS_VERSION}
+              />
+              <span>
+                I accept the paid pack terms and understand that payment submits
+                a review request.
+                {start === "consumer_now"
+                  ? " I request the early start described above and acknowledge its effect on my cancellation rights."
+                  : ""}
+              </span>
+            </label>
             <button type="submit" className="calc-submit">
               {purchase.isPending ? "Opening Stripe…" : action}
             </button>

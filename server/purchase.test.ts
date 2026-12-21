@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from "../shared/terms";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { TrpcContext } from "./_core/context";
 
@@ -173,6 +174,8 @@ describe("design.createCheckout (protected)", () => {
     const caller = appRouter.createCaller(createAuthContext());
     const result = await caller.design.createCheckout({
       requestId: crypto.randomUUID(),
+      termsVersion: TERMS_VERSION,
+      startChoice: "business" as const,
       projectName: "Test Piling Project",
       siteLocation: "Cambridge",
       clientName: "Keller Group",
@@ -204,6 +207,8 @@ describe("design.createCheckout (protected)", () => {
     await expect(
       caller.design.createCheckout({
         requestId: crypto.randomUUID(),
+        termsVersion: TERMS_VERSION,
+        startChoice: "business" as const,
         projectName: "",
         calculationInputs: {},
         calculationResult: {},
@@ -216,6 +221,8 @@ describe("design.createCheckout (protected)", () => {
     await expect(
       caller.design.createCheckout({
         requestId: crypto.randomUUID(),
+        termsVersion: TERMS_VERSION,
+        startChoice: "business" as const,
         projectName: "Test",
         calculationInputs: {},
         calculationResult: {},
@@ -255,10 +262,37 @@ describe("the checkout server runs the shared intake check", () => {
       await expect(
         caller.design.createCheckout({
           requestId: crypto.randomUUID(),
+          termsVersion: TERMS_VERSION,
+          startChoice: "business" as const,
           projectName: "Fixture",
           loadSource: "Existing regression fixture",
           calculationInputs: { ...calculationInputs, ...fields },
         })
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(createDesign).not.toHaveBeenCalled();
+    }
+  );
+  it.each([
+    { termsVersion: undefined },
+    { termsVersion: "expired" },
+    { startChoice: undefined },
+    { startChoice: "yes" },
+  ])(
+    "requires explicit current terms and a valid service choice, rejecting %o",
+    async fields => {
+      const caller = appRouter.createCaller(createAuthContext());
+      const { createDesign } = await import("./db");
+      vi.clearAllMocks();
+      await expect(
+        caller.design.createCheckout({
+          requestId: crypto.randomUUID(),
+          termsVersion: TERMS_VERSION,
+          startChoice: "business",
+          projectName: "Fixture",
+          loadSource: "Existing regression fixture",
+          calculationInputs,
+          ...fields,
+        } as any)
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
       expect(createDesign).not.toHaveBeenCalled();
     }
@@ -268,6 +302,8 @@ describe("the checkout server runs the shared intake check", () => {
     const { createDesign } = await import("./db");
     await caller.design.createCheckout({
       requestId: crypto.randomUUID(),
+      termsVersion: TERMS_VERSION,
+      startChoice: "business" as const,
       projectName: "Fixture",
       loadSource: "Existing regression fixture",
       calculationInputs,

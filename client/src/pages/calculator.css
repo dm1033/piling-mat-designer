@@ -754,3 +754,22 @@ button.calc-number:hover {
     display: none;
   }
 }
+
+.calc-more #review .terms-accept {
+  display: flex;
+  gap: 12px;
+  min-height: 48px;
+  align-items: start;
+  font-size: 15px;
+  cursor: pointer;
+}
+.terms-accept input {
+  margin-top: 2px;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--tw-action);
+}
+#review-start {
+  max-width: 100%;
+}
