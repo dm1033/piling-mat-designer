@@ -1,3 +1,5 @@
+import type { StartChoice } from "../shared/terms";
+import { earliestReview } from "./terms";
 import { snapshotHash } from "./review/integrity";
 import { locked, record, conflict } from "./review/store";
 import { deliverPending } from "./review/mail";
@@ -24,7 +26,7 @@ export async function getDb() {
     try {
       _db = drizzle(process.env.DATABASE_URL);
     } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
+      console.warn("[Database] Connection unavailable");
       _db = null;
     }
   }
@@ -84,7 +86,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       set: updateSet,
     });
   } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
+    console.error("[Database] Failed to update sign-in record");
     throw error;
   }
 }
@@ -133,6 +135,8 @@ export async function createDesign(data: {
   clientName?: string;
   rigSource: string;
   loadSource: string;
+  termsVersion?: string;
+  startChoice?: StartChoice;
   calculationInputs?: unknown;
   calculationResult?: unknown;
 }): Promise<number> {
@@ -154,6 +158,8 @@ export async function createDesign(data: {
     sandbox: process.env.STRIPE_MODE !== "live",
     rigSource: data.rigSource,
     loadSource: data.loadSource,
+    termsVersion: data.termsVersion ?? null,
+    startChoice: data.startChoice ?? null,
   };
   await db
     .insert(designs)
@@ -175,7 +181,7 @@ export async function linkSession(id: number, sessionId: string) {
   if (!db) throw new Error("Database not available");
   await db
     .update(designs)
-    .set({ stripeSessionId: sessionId })
+    .set({ stripeSessionId: sessionId, checkoutStartedAt: new Date() })
     .where(and(eq(designs.id, id), isNull(designs.stripeSessionId)));
   const row = await getDesignBySessionId(sessionId);
   if (!row || row.id !== id || row.stripeSessionId !== sessionId)
@@ -208,6 +214,7 @@ export async function markDesignPaid(
       fields: {
         paymentStatus: "completed",
         stripePaymentIntentId: intent,
+        reviewNotBefore: earliestReview(current.startChoice, new Date()),
         customerEmail,
         amountPence,
       },

@@ -1,6 +1,10 @@
+import { startChoices } from "../shared/terms";
+import { browserEvents } from "../shared/analytics";
 import { reviewStates } from "../shared/review";
 import {
   int,
+  primaryKey,
+  date,
   mysqlEnum,
   mysqlTable,
   text,
@@ -66,6 +70,11 @@ export const designs = mysqlTable("designs", {
   paymentStatus: varchar("paymentStatus", { length: 32 })
     .default("pending")
     .notNull(),
+  // Legacy submissions predate the online terms. Never backfill consent.
+  termsVersion: varchar("termsVersion", { length: 32 }),
+  startChoice: mysqlEnum("startChoice", startChoices),
+  checkoutStartedAt: timestamp("checkoutStartedAt"),
+  reviewNotBefore: timestamp("reviewNotBefore"),
   /** Project / site details entered by the user */
   projectName: varchar("projectName", { length: 256 }),
   siteLocation: varchar("siteLocation", { length: 256 }),
@@ -209,3 +218,14 @@ export const issuedDocuments = mysqlTable("issued_documents", {
   sha256: varchar("sha256", { length: 64 }).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
+
+// No session, IP address, page, email, project, user ID or timestamp.
+export const dailyCounts = mysqlTable(
+  "daily_counts",
+  {
+    day: date("day", { mode: "string" }).notNull(),
+    event: mysqlEnum("event", browserEvents).notNull(),
+    total: int("total", { unsigned: true }).notNull().default(0),
+  },
+  t => [primaryKey({ columns: [t.day, t.event] })]
+);

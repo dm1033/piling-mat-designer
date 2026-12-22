@@ -4,6 +4,8 @@
 
 **Release hold** — This is a staged change. Do not publish the old auto-issuing revision or enable charges during restoration. Keep the preliminary service separate from the paid release until David has checked the method, issue policy, external integrations, terms and turnaround. Any use of production data, live keys or DNS requires separate permission. This document records steps for the authorised operator. Nothing here confirms a deployment.
 
+See [release checklist and public-site handover](docs/RELEASE.md) for the canonical URLs, main-site links, legal decisions, test coverage and evidence to record at cutover.
+
 ## Baseline and repeatable checks
 
 At `d74a29d`, Node 24.22.3 and pnpm 10.4.1 installed the locked dependencies. `pnpm check`, `pnpm test` (96 tests in 8 files) and `pnpm build` all exited 0. Vite warned about missing analytics placeholders and a 903 kB entry chunk. The test suite expected payment to issue a certificate. Those green checks did not establish release readiness. There was no README or separate lint script.
@@ -23,9 +25,27 @@ The free calculator can start with no credentials. An absent identity provider d
 ```sh
 DATABASE_URL="$TEST_DATABASE_URL" pnpm exec drizzle-kit migrate
 pnpm test:integration
+pnpm test:browser
+pnpm test:journey
 ```
 
-The integration suite uses a local HTTP payment fixture, real Stripe SDK request encoding and webhook verification, Express and MySQL. It checks concurrent webhook retries and that payment never issues a PDF. It does not exercise a Stripe account.
+The integration suite uses a local HTTP payment fixture, real Stripe SDK request encoding and webhook verification, Express and MySQL. It checks concurrent webhook retries and that payment never issues a PDF. It does not exercise a Stripe account. Run the browser checks against the latest build. Both need Chromium. The public checks use Poppler’s `pdftotext`. The full journey also needs OpenSSL and `TEST_DATABASE_URL`. It locally simulates the identity provider, hosted payments, object store and mail relay. It creates a temporary test certificate on disk for the child process and removes it on exit. Keep it off customer systems.
+
+## Free calculator only
+
+For an isolated free deployment, set these server variables. Keep it separate from the provider sandbox and any service reconciling earlier payments.
+
+```ini
+STRIPE_MODE=disabled
+LIVE_CHECKOUT_ENABLED=0
+AUTH_PROVIDER=disabled
+ANALYTICS_ENABLED=0
+PUBLIC_ORIGIN=https://www.bre470pilingmatdesign.com
+```
+
+No database, payment credentials or migrations are needed for this mode. Check that both `/api/trpc/design.product` and `/api/trpc/cpd.product` return `"available":false`. Verify that the calculator works signed out and that no payment or CPD booking form appears. A configured test mode can still start a sandbox checkout.
+
+Disabling Stripe also stops this instance from accepting webhooks. If an existing service still receives payment events, preserve its reconciliation configuration and pause new live sales with `LIVE_CHECKOUT_ENABLED=0`. Standalone payment links on other sites are independent of these controls.
 
 ## A. Republish on Manus
 
@@ -52,7 +72,8 @@ Use the names-only `.env.example` as a checklist. Leave unused options unset. Th
 | --- | --- |
 | `NODE_ENV`, `PORT`, `PUBLIC_ORIGIN`, `TRUST_PROXY` | Production, host port (default 3000), fixed HTTPS origin without a path, and `1` only for one trusted reverse proxy. Use `https://www.bre470pilingmatdesign.com` after cutover. Never use a request header as a checkout return address. |
 | `TEST_DATABASE_URL` | Optional integration tests only. A separate local disposable MySQL database ending in `_test`. |
-| `CHROMIUM_PATH` | Optional executable path for `pnpm test:browser` only. See [interface verification](docs/INTERFACE.md). |
+| `CHROMIUM_PATH` | Optional Chromium executable path for the browser checks, local journey and social cards. See [interface verification](docs/INTERFACE.md). |
+| `ANALYTICS_ENABLED` | Set to `0` to discard anonymous site counts. When enabled, the app stores only event and UTC day totals. Order and payment records are operational and always retained according to policy. |
 | `REVIEWER_NAME`, `LIVE_CHECKOUT_ENABLED` | Named reviewer and explicit gate for accepting live charges. See review setup below. |
 | `DATABASE_URL` | MySQL connection URI. Require verified TLS on remote databases. Use a dedicated application user. |
 | `AUTH_PROVIDER`, `JWT_SECRET`, `OWNER_OPEN_ID` | `manus`, `oidc` or `disabled`. Supply a unique high-entropy signing secret of at least 32 characters. Owner is David’s exact provider identity, never an email suffix. Rotate the secret to revoke existing sessions. |
@@ -78,13 +99,15 @@ The previous Manus session implementation used `jose` and `cookie`. These are po
 
 **Migration 0007_review_workflow** adds the review fields and three tables. A separate draft (#15) also has a migration numbered 0007. Do not combine their journals or apply both. Choose or reconcile the two designs in source control first. This migration flags historical completed payments for manual reconciliation, with no trusted snapshot. The old issued flags are retained as evidence but grant no access to the new archive. Preserve earlier records in a restricted location. Do not assign a reviewer or fill a missing hash by inference.
 
-Use separate sandbox and production databases, buckets, Stripe destinations, SMTP recipients, JWT secrets and provider clients. Configure the MySQL server and application timezone consistently (UTC), a packet limit large enough for the largest tested PDF and encryption in transit and at rest. The app role needs SELECT, INSERT and UPDATE only on users, designs, cpd_requests and review_mail. On issued_documents and review_events grant only SELECT and INSERT, with **no broader inherited privileges**, no DDL and no DELETE. Use a separate migrator. Run [ops/immutable-records.sql](ops/immutable-records.sql) once as the authorised database operator for additional write protection. Some managed servers restrict trigger creation under binary logging. Keep the app unprivileged and use the table grants and private immutable object storage. Verify on an isolated copy that updates and deletes are denied on both append-only tables. Test restore as well as reading the hash.
+Use separate sandbox and production databases, buckets, Stripe destinations, SMTP recipients, JWT secrets and provider clients. Configure the MySQL server and application timezone consistently (UTC), a packet limit large enough for the largest tested PDF and encryption in transit and at rest. The app role needs SELECT, INSERT and UPDATE only on users, designs, cpd_requests, review_mail and daily_counts. On issued_documents and review_events grant only SELECT and INSERT, with **no broader inherited privileges**, no DDL and no DELETE. Use a separate migrator. Run [ops/immutable-records.sql](ops/immutable-records.sql) once as the authorised database operator for additional write protection. Some managed servers restrict trigger creation under binary logging. Keep the app unprivileged and use the table grants and private immutable object storage. Verify on an isolated copy that updates and deletes are denied on both append-only tables. Test restore as well as reading the hash.
+
+**Migration 0008_service_choices_and_metrics** adds nullable service terms and start choice, checkout time, deferred review time, and `daily_counts`. Do not infer agreement or manufacture dates for existing rows. Preserve the text of each accepted version for email retries. A pre-existing order with no version needs manual review before processing. Check cancelled or abandoned checkouts and retention duties with the owner.
 
 Set `OWNER_OPEN_ID` only after independently verifying David’s identity. Require MFA on that account and ensure no shared administrator can use it. Both the exact identity and admin role are checked on the server. Set `REVIEWER_NAME` to the actual reviewer (`David Miller` for live mode). In test use a clearly identified test reviewer. The client cannot supply reviewer identity or decision date. Restrict access to test mode and use a mail sink so test orders cannot email real people.
 
 - The calculator is free. Draft checkout inputs and a server-computed result are stored against a reference. A paid webhook creates the receipt and owner notification. Confirm both messages contain the reference and neither has an attachment.
 - Open `/admin/designs` as the designated reviewer. Check the original inputs, plant and loading sources, warnings, supporting evidence and audit. Start a review. Ask for information and confirm an email arrives. In a separate browser use `/status` and the reference plus checkout email to reply. Confirm the response in the queue and the owner notification. Apply a shared edge rate limit to the status and reply paths as well as the in-process limits. Disable request-body logging for checkout, webhook, identity and review routes. Never paste private notes into the customer question or reason.
-- Check the evidence independently. Record private review notes, a revision and the explicit decision. Confirm there is still **no document**. Only a separate Issue action by the same reviewer on that version can create it. The server verifies the saved submission, decision and Stripe charge. Any dispute, refund, changed evidence or stale action must stop issue. Reconcile manually if records need correction. Never edit the issued original. Use a new submission for a changed design.
+- Check the evidence independently. For a deferred consumer order, verify that Start is blocked until the displayed UK date and that rejection and refund are still available. Record private review notes, a revision and the explicit decision. Confirm there is still **no document**. Only a separate Issue action by the same reviewer on that version can create it. The server verifies the saved submission, decision and Stripe charge. Any dispute, refund, changed evidence or stale action must stop issue. Reconcile manually if records need correction. Never edit the issued original. Use a new submission for a changed design.
 - Issue commits one PDF and SHA-256 digest with the decision event. Verify the test mark on every sandbox page, reviewer, review date, revision, reference and the customer’s copy against the stored digest. A configured private S3 replica is conditionally written and read back before email. Test a failed send, click **Retry delivery** under Mail outstanding, and confirm the same archived bytes are delivered. Mail is attempted after commit. The queue is durable but there is no background daemon. Check it regularly and after provider incidents. Allow three minutes for a crashed sender’s lease to expire. Inspect delivery logs before retrying an ambiguous SMTP response. SMTP cannot promise exactly-once delivery.
 - For a second order, reject before issue with a customer-facing reason. A full refund of the actual amount paid is requested using the reference as the idempotency key. Issue stays locked. Until confirmation the customer sees a refund in progress. A succeeded refund from the API or signed webhook closes the submission and triggers the email. Check dashboard amount, status, reason and mail. **Reconcile refund** queries a known refund or retries the original request. A failed or cancelled refund needs manual resolution with Stripe. Never assume a second charge or refund is required.
 - Confirm test delivery, archive permissions, a rejected refund attempt, late and duplicate webhooks and unauthorised access. Resolve the method, legal, privacy and turnaround decisions before enabling real sales. Set `LIVE_CHECKOUT_ENABLED` to `1` only after separate release authorisation and with the matching live settings supplied by the owner. Remove that flag to stop new live checkout while leaving existing payment and refund reconciliation available. Review any outstanding Checkout sessions with Stripe before a changeover.
@@ -102,7 +125,7 @@ See [the calculation handover](docs/CALCULATIONS.md) for the static-site module,
 
 ```sh
 curl -sSI 'https://bre470pilingmatdesign.com/?utm_source=temporaryworksconsulting&utm_medium=referral&utm_campaign=bre470design'
-curl -fsSL -o /dev/null -w '%{http_code} %{url_effective}\\n' 'https://www.bre470pilingmatdesign.com/?utm_source=temporaryworksconsulting&utm_medium=referral&utm_campaign=bre470design'
+curl -fsSL -o /dev/null -w '%{http_code} %{url_effective}\n' 'https://www.bre470pilingmatdesign.com/?utm_source=temporaryworksconsulting&utm_medium=referral&utm_campaign=bre470design'
 curl -fsS https://www.bre470pilingmatdesign.com/healthz
 curl -sSI https://www.bre470pilingmatdesign.com/calculator
 curl -sSI https://www.bre470pilingmatdesign.com/missing-page

@@ -1,3 +1,4 @@
+import { eventLabels } from "@shared/analytics";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -12,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminDashboard() {
   const { data: stats, isLoading } = trpc.admin.stats.useQuery();
+  const { data: activity, isError } = trpc.admin.activity.useQuery();
 
   return (
     <div className="space-y-8">
@@ -60,7 +62,7 @@ export default function AdminDashboard() {
           variant="warning"
         />
         <StatCard
-          title="Conversion Rate"
+          title="Paid share of submissions"
           value={
             stats && stats.totalDesigns > 0
               ? `${Math.round((stats.paidDesigns / stats.totalDesigns) * 100)}%`
@@ -71,6 +73,47 @@ export default function AdminDashboard() {
         />
       </div>
 
+      <section
+        aria-labelledby="metrics"
+        className="bg-white border rounded-lg p-5 space-y-4"
+      >
+        <h2 className="font-bold text-xl" id="metrics">
+          Last 30 days
+        </h2>
+        {isError ? (
+          <p role="alert">Usage totals are unavailable.</p>
+        ) : activity ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Since {activity.since} UTC ·{" "}
+              {activity.sandbox ? "Test orders" : "Live orders"} ·{" "}
+              {activity.enabled
+                ? "Site-wide browser counts"
+                : "Browser counts paused"}
+            </p>
+            <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {(Object.keys(eventLabels) as (keyof typeof eventLabels)[]).map(
+                key => (
+                  <div key={key} className="border-t pt-3">
+                    <dt>{eventLabels[key]}</dt>
+                    <dd className="font-mono text-2xl">
+                      {activity.events[key]}
+                    </dd>
+                  </div>
+                )
+              )}
+            </dl>
+            <p className="text-sm text-muted-foreground">
+              The totals count events. A later refund does not undo a payment
+              event. Browser counts are estimates and cannot be linked to orders
+              or individual visitors.
+            </p>
+          </>
+        ) : (
+          <p role="status">Loading totals…</p>
+        )}
+      </section>
+
       {/* Quick Info */}
       <Card>
         <CardHeader>
@@ -79,13 +122,13 @@ export default function AdminDashboard() {
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
-              <span className="text-muted-foreground">Product:</span>{" "}
+              <span className="text-muted-foreground">Product</span>{" "}
               <span className="font-medium">
                 BRE470 engineering review and design pack
               </span>
             </div>
             <div>
-              <span className="text-muted-foreground">Price:</span>{" "}
+              <span className="text-muted-foreground">Price</span>{" "}
               <span className="font-medium">£299.99 per submission</span>
             </div>
             <div>
@@ -93,7 +136,7 @@ export default function AdminDashboard() {
               <span className="font-medium">David Miller CEng MSc</span>
             </div>
             <div>
-              <span className="text-muted-foreground">Standard:</span>{" "}
+              <span className="text-muted-foreground">Standard</span>{" "}
               <span className="font-medium">BR 470 (BRE 2004)</span>
             </div>
           </div>

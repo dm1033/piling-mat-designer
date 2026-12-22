@@ -93,8 +93,14 @@ export const footerGroups = [
         "BRE470 Piling Mat Designer",
         "https://www.temporaryworksconsulting.com/bre470.html",
       ],
-      ["Privacy", "https://www.temporaryworksconsulting.com/privacy.html"],
-      ["Terms", "https://www.temporaryworksconsulting.com/terms.html"],
+      [
+        "Consultancy privacy",
+        "https://www.temporaryworksconsulting.com/privacy.html",
+      ],
+      [
+        "Consultancy terms",
+        "https://www.temporaryworksconsulting.com/terms.html",
+      ],
       [
         "Disclaimer",
         "https://www.temporaryworksconsulting.com/disclaimer.html",

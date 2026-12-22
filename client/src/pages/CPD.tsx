@@ -3,7 +3,8 @@
  * "BR 470 (BRE 2004) Made simple" — Paid CPD talk for piling contractors & TWCs
  * Payment: Card + PayPal + Google Pay + Apple Pay via Stripe Checkout
  */
-import { useState } from "react";
+import InteractiveFields from "@/components/InteractiveFields";
+import { useState, useEffect } from "react";
 import { Link, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,8 +67,11 @@ const PAYMENT_METHODS = [
 ];
 
 export default function CPD() {
+  const product = trpc.cpd.product.useQuery();
+  const bookingOpen = product.isSuccess && product.data.available;
   const searchString = useSearch();
-  const cancelled = new URLSearchParams(searchString).get("cancelled");
+  const [cancelled,setCancelled]=useState(false);
+  useEffect(()=>setCancelled(new URLSearchParams(searchString).has("cancelled")),[searchString]);
   const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
 
   const [form, setForm] = useState({
@@ -96,6 +100,7 @@ export default function CPD() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!bookingOpen) return;
     if (!form.contactName || !form.companyName || !form.email) {
       toast.error("Please fill in all required fields.");
       return;
@@ -114,7 +119,7 @@ export default function CPD() {
     <div className="min-h-[55vh] flex flex-col bg-background text-foreground">
 
       {/* Cancelled Banner */}
-      {cancelled && (
+      {bookingOpen && cancelled && (
         <div className="bg-yellow-500/10 border-b border-yellow-500/30 py-3">
           <div className="container text-center text-sm text-yellow-700 dark:text-yellow-400">
             Payment was cancelled. Your request has been saved — you can complete payment below.
@@ -142,21 +147,28 @@ export default function CPD() {
             <span className="text-muted-foreground">per person</span>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg" className="font-semibold"><a href="#request-form">
-                <CreditCard className="w-4 h-4 mr-2" /> Book a session
-              </a></Button>
+            {bookingOpen && (
+              <Button asChild size="lg" className="font-semibold">
+                <a href="#request-form">
+                  <CreditCard className="w-4 h-4 mr-2" /> Book a session
+                </a>
+              </Button>
+            )}
             <Button asChild size="lg" variant="outline" className="font-semibold"><Link href="/calculator">
                 <Calculator className="w-4 h-4 mr-2" /> Start free calculation
               </Link></Button>
           </div>
-          {/* Payment method badges */}
-          <div className="flex items-center justify-center gap-4 mt-6 text-xs text-muted-foreground">
-            {PAYMENT_METHODS.map((pm) => (
-              <span key={pm.name} className="flex items-center gap-1">
-                <pm.icon className="w-3.5 h-3.5" /> {pm.name}
-              </span>
-            ))}
-          </div>
+          {bookingOpen ? (
+            <div className="flex items-center justify-center gap-4 mt-6 text-xs text-muted-foreground">
+              {PAYMENT_METHODS.map((pm) => (
+                <span key={pm.name} className="flex items-center gap-1">
+                  <pm.icon className="w-3.5 h-3.5" /> {pm.name}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-6" role="status">Online CPD booking is currently unavailable.</p>
+          )}
         </div>
       </section>
 
@@ -249,7 +261,7 @@ export default function CPD() {
       </section>
 
       {/* Request Form */}
-      <section id="request-form" className="py-16">
+      {bookingOpen && <section id="request-form" className="py-16">
         <div className="container max-w-2xl">
           <h2 className="text-2xl md:text-3xl font-heading font-bold text-center mb-2">
             Book Your CPD Presentation
@@ -265,7 +277,8 @@ export default function CPD() {
 
           <Card>
             <CardContent className="pt-6">
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit}>
+              <InteractiveFields className="space-y-5">
                 {/* Contact Details */}
                 <div className="space-y-4">
                   <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider">
@@ -429,13 +442,15 @@ export default function CPD() {
 
                 <p className="text-xs text-muted-foreground text-center">
                   By submitting this form, you agree to be contacted by Temporary Works Consulting &amp; Design Ltd
-                  regarding your CPD presentation. Payment is processed securely by Stripe.
+                  regarding your CPD presentation. Stripe processes the payment. See our{" "}
+                  <a className="underline" href="/privacy" target="_blank" rel="noopener">privacy policy (new tab)</a>.
                 </p>
+              </InteractiveFields>
               </form>
             </CardContent>
           </Card>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

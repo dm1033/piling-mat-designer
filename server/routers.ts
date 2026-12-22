@@ -1,3 +1,5 @@
+import { serviceCounts } from "./analytics";
+import { startChoices, TERMS_VERSION } from "../shared/terms";
 import { authMode } from "./_core/sdk";
 import { reviewRouter } from "./review/router";
 import { calculateSubmission, submissionInputs } from "./review/integrity";
@@ -67,6 +69,8 @@ export const appRouter = router({
       .input(
         z.object({
           requestId: z.uuid(),
+          termsVersion: z.literal(TERMS_VERSION),
+          startChoice: z.enum(startChoices),
           projectName: z
             .string()
             .trim()
@@ -97,6 +101,8 @@ export const appRouter = router({
           clientName: input.clientName || undefined,
           calculationInputs: input.calculationInputs,
           loadSource: input.loadSource,
+          termsVersion: input.termsVersion,
+          startChoice: input.startChoice,
           ...calculateSubmission(input.calculationInputs, input.rigId),
         });
 
@@ -208,6 +214,7 @@ export const appRouter = router({
   cpd: router({
     /** Get CPD product info — public */
     product: publicProcedure.query(() => ({
+      available: paymentsConfigured(),
       name: CPD_PRODUCT.name,
       description: CPD_PRODUCT.description,
       priceGBP: CPD_PRODUCT.priceGBP,
@@ -231,6 +238,10 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ ctx, input }) => {
+        // Paused sales must not collect customer details or create pending bookings.
+        const stripe = getStripe("checkout");
+        const origin = publicOrigin();
+
         // Create the CPD request record (pending payment)
         const id = await createCpdRequest({
           contactName: input.contactName,
@@ -245,9 +256,6 @@ export const appRouter = router({
         });
 
         // Create Stripe checkout session for CPD — card + PayPal
-        const stripe = getStripe("checkout");
-        const origin = publicOrigin();
-
         const session = await stripe.checkout.sessions.create({
           mode: "payment",
           line_items: [
@@ -387,6 +395,7 @@ export const appRouter = router({
 
   // Admin panel procedures (role === 'admin' only)
   admin: router({
+    activity: adminProcedure.query(() => serviceCounts()),
     /** Dashboard stats: user count, design count, revenue */
     stats: adminProcedure.query(async () => {
       const stats = await getAdminStats();

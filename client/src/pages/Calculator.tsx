@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import InteractiveFields from "@/components/InteractiveFields";
+import { countEvent } from "@/lib/count";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -23,13 +25,12 @@ import {
   savedInputs,
   type CalculatorForm,
 } from "@/lib/calculator-form";
-import { QUOTE_URL } from "@/components/SiteFrame";
+import { QUOTE_URL } from "@shared/service";
 import AuditTrail from "@/components/AuditTrail";
 import CalculatorFields from "@/components/CalculatorFields";
 import ReviewCheckout from "@/components/ReviewCheckout";
 import RiskPreview from "@/components/RiskPreview";
 import PlatformDrawing from "@/components/PlatformDrawing";
-import "./calculator.css";
 
 function focusPart(id: string) {
   const element = document.getElementById(id);
@@ -54,11 +55,23 @@ function openAudit() {
 
 export default function Calculator() {
   const [form, setForm] = useState<CalculatorForm>(emptyForm);
-  const [saved, setSaved] = useState(savedInputs);
+  const [saved, setSaved] = useState<CalculatorForm | null>(null);
+  useEffect(() => setSaved(savedInputs()), []);
   const [confirmClear, setConfirmClear] = useState(false);
   const inputs = useMemo(() => readInputs(form), [form]);
   const checked = useMemo(() => calculateDesign(inputs), [inputs]);
   const result = checked.status === "refuse" ? null : checked;
+  // Live typing is one calculation run. Start a new count only after reset
+  // or a fresh visit, and never transmit any field or result.
+  const counted = useRef(false);
+  useEffect(() => {
+    if (!result || counted.current) return;
+    const timer = window.setTimeout(() => {
+      counted.current = true;
+      countEvent("calculation_run");
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [result]);
   const problem = checked.status === "refuse" ? checked : null;
   const missing =
     problem?.code === "input" &&
@@ -96,6 +109,7 @@ export default function Calculator() {
     forgetInputs();
   }
   function reset() {
+    counted.current = false;
     discard();
     setConfirmClear(false);
     setForm(emptyForm);
@@ -161,15 +175,17 @@ export default function Calculator() {
               focusPart(next);
             }}
           >
-            <CalculatorFields
-              form={form}
-              update={update}
-              problem={missing ? null : problem}
-            />
-            <button className="calc-submit">
-              {problem?.field ? "Go to next input" : "View result"}{" "}
-              <ArrowRight size={18} aria-hidden />
-            </button>
+            <InteractiveFields>
+              <CalculatorFields
+                form={form}
+                update={update}
+                problem={missing ? null : problem}
+              />
+              <button className="calc-submit">
+                {problem?.field ? "Go to next input" : "View result"}{" "}
+                <ArrowRight size={18} aria-hidden />
+              </button>
+            </InteractiveFields>
           </form>
           <div className="calc-notes">
             <p>

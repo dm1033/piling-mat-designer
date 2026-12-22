@@ -1,3 +1,4 @@
+import { startLabels } from "@shared/terms";
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
@@ -105,6 +106,9 @@ export default function AdminDesignDetail() {
     !!row.snapshotHash &&
     row.paymentStatus === "completed" &&
     state !== "ISSUED";
+  const waiting =
+    row.startChoice === "consumer_later" &&
+    (!row.reviewNotBefore || row.reviewNotBefore.getTime() > Date.now());
   const outstanding = row.mail.filter(item => !item.sentAt);
   const title = {
     query: "Ask for information",
@@ -249,6 +253,20 @@ export default function AdminDesignDetail() {
               Reviewer ·{" "}
               {row.reviewerName || row.configuredReviewer || "Not configured"}
             </p>
+            {row.termsVersion && row.startChoice && (
+              <p>
+                Terms {row.termsVersion} · {startLabels[row.startChoice]}
+              </p>
+            )}
+            {waiting && (
+              <p role="status">
+                Consumer requested a deferred start. Review available from{" "}
+                {row.reviewNotBefore?.toLocaleDateString("en-GB", {
+                  timeZone: "Europe/London",
+                }) || "a date to be confirmed"}
+                . Rejection and refund remain available.
+              </p>
+            )}
             {row.reviewedAt && (
               <p>
                 Revision {row.revision} · {date(row.reviewedAt)}
@@ -264,7 +282,7 @@ export default function AdminDesignDetail() {
             <fieldset className="space-y-4" disabled={action.isPending}>
               {canAct && !mode && (
                 <div className="flex flex-wrap gap-2">
-                  {state === "PAID_AWAITING_REVIEW" && (
+                  {state === "PAID_AWAITING_REVIEW" && !waiting && (
                     <button
                       className={button}
                       onClick={() =>

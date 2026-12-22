@@ -36,7 +36,8 @@ type Submission = Pick<
   | "rigSource"
   | "loadSource"
   | "sandbox"
->;
+> &
+  Partial<Pick<Design, "termsVersion" | "startChoice">>;
 
 export function snapshotHash(row: Submission) {
   return digest([
@@ -50,6 +51,10 @@ export function snapshotHash(row: Submission) {
     row.rigSource,
     row.loadSource,
     row.sandbox,
+    // Preserve existing hashes for orders genuinely predating these fields.
+    ...(row.termsVersion || row.startChoice
+      ? [row.termsVersion, row.startChoice]
+      : []),
   ]);
 }
 

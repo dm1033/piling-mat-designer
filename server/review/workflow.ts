@@ -138,6 +138,16 @@ export async function act(actor: User, input: z.infer<typeof reviewerAction>) {
     }
     assertSnapshot(current);
     assertCurrentCalculation(current);
+    if (
+      current.startChoice === "consumer_later" &&
+      (!current.reviewNotBefore ||
+        current.reviewNotBefore.getTime() > Date.now())
+    ) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "The consumer cancellation period has not ended.",
+      });
+    }
     switch (input.action) {
       case "begin":
         if (current.reviewState !== "PAID_AWAITING_REVIEW") conflict();
@@ -271,6 +281,7 @@ export async function customerStatus(input: Lookup) {
     revision: row.reviewState === "ISSUED" ? row.revision : null,
     delivery: row.reviewState === "ISSUED" ? row.packEmailStatus : null,
     sandbox: row.sandbox,
+    reviewNotBefore: row.reviewNotBefore,
   };
 }
 export async function reply(input: z.infer<typeof replyInput>) {

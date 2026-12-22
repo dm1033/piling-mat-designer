@@ -1,3 +1,4 @@
+import { COMPANY, CONTACT, PRICE_PENCE } from "@shared/service";
 /**
  * BRE470 Piling Mat Designer — Product Configuration
  * Per-design payment model: £299.99 for a design review
@@ -17,7 +18,7 @@ export const PRODUCT = {
   name: "BRE470 engineering review and design pack",
   description:
     "Engineering review by David Miller. After review and acceptance, the PDF pack is delivered by email with drawings, calculations and a working platform risk assessment.",
-  priceGBP: 29999, // £299.99 in pence
+  priceGBP: PRICE_PENCE, // £299.99 in pence
   currency: "gbp" as const,
 };
 
@@ -27,8 +28,8 @@ export const PRODUCT = {
 export const CERTIFICATE = {
   designer: "David Miller",
   title: "Temporary Works Designer",
-  company: "Temporary Works Consulting & Design Ltd",
-  email: "temporaryworksconsultingltd@outlook.com",
+  company: COMPANY,
+  email: CONTACT,
   phone: "07900 984900",
   standard: "BR 470 (BRE 2004)",
   standardTitle:

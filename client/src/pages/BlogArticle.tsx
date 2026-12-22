@@ -1,8 +1,7 @@
 /**
  * Blog Article Page — Individual SEO-rich article with structured content
- * Updates document title and meta description for each article
  */
-import { useEffect } from "react";
+import NotFound from "./NotFound";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link, useParams } from "wouter";
@@ -13,82 +12,7 @@ export default function BlogArticle() {
   const params = useParams<{ slug: string }>();
   const article = getArticleBySlug(params.slug || "");
 
-  // Update document title, meta, canonical, and JSON-LD for SEO
-  useEffect(() => {
-    if (article) {
-      const articleUrl = `https://www.bre470pilingmatdesign.com/blog/${article.slug}`;
-
-      // Title & description
-      document.title = article.metaTitle;
-      const metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) metaDesc.setAttribute("content", article.metaDescription);
-
-      // OG tags
-      const ogTitle = document.querySelector('meta[property="og:title"]');
-      if (ogTitle) ogTitle.setAttribute("content", article.metaTitle);
-      const ogDesc = document.querySelector('meta[property="og:description"]');
-      if (ogDesc) ogDesc.setAttribute("content", article.metaDescription);
-      const ogUrl = document.querySelector('meta[property="og:url"]');
-      if (ogUrl) ogUrl.setAttribute("content", articleUrl);
-
-      // Canonical URL
-      let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-      if (!canonical) {
-        canonical = document.createElement("link");
-        canonical.setAttribute("rel", "canonical");
-        document.head.appendChild(canonical);
-      }
-      canonical.setAttribute("href", articleUrl);
-
-      // JSON-LD Article structured data
-      let jsonLd = document.getElementById("article-jsonld");
-      if (!jsonLd) {
-        jsonLd = document.createElement("script");
-        jsonLd.id = "article-jsonld";
-        jsonLd.setAttribute("type", "application/ld+json");
-        document.head.appendChild(jsonLd);
-      }
-      jsonLd.textContent = JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "Article",
-        "headline": article.title,
-        "description": article.metaDescription,
-        "author": {
-          "@type": "Person",
-          "name": article.author,
-          "jobTitle": "Temporary Works Designer"
-        },
-        "publisher": {
-          "@type": "Organization",
-          "name": "Temporary Works Consulting & Design Ltd"
-        },
-        "datePublished": article.date,
-        "url": articleUrl,
-        "image": article.heroImage,
-        "keywords": article.tags.join(", ")
-      });
-    }
-    return () => {
-      // Reset on unmount
-      document.title = "BRE470 Piling Mat Designer \u2014 Preliminary working platform calculations";
-      const canonical = document.querySelector('link[rel="canonical"]');
-      if (canonical) canonical.setAttribute("href", "https://www.bre470pilingmatdesign.com");
-      const jsonLd = document.getElementById("article-jsonld");
-      if (jsonLd) jsonLd.remove();
-    };
-  }, [article]);
-
-  if (!article) {
-    return (
-      <div className="min-h-[55vh] flex flex-col items-center justify-center bg-background">
-        <h1 className="font-heading text-2xl font-bold mb-4">Article Not Found</h1>
-        <p className="text-muted-foreground mb-6">The article you're looking for doesn't exist.</p>
-        <Button asChild variant="outline" className="gap-2"><Link href="/blog">
-            <ArrowLeft className="w-4 h-4" /> Back to Blog
-          </Link></Button>
-      </div>
-    );
-  }
+  if (!article) return <NotFound />;
 
   // Find related articles (exclude current)
   const related = BLOG_ARTICLES.filter(a => a.slug !== article.slug).slice(0, 2);
@@ -134,7 +58,7 @@ export default function BlogArticle() {
               <Clock className="w-4 h-4" />
               {article.readTime}
             </span>
-            <span>{new Date(article.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>
+            <span>{new Date(article.date).toLocaleDateString("en-GB", { timeZone:"UTC", day: "numeric", month: "long", year: "numeric" })}</span>
           </div>
         </div>
       </section>

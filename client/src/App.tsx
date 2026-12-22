@@ -1,3 +1,5 @@
+import "./pages/calculator.css";
+import "./pages/legal.css";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -7,6 +9,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { lazy, Suspense } from "react";
 import Home from "./pages/Home";
 import SiteFrame from "./components/SiteFrame";
+const Legal = lazy(() => import("./pages/Legal"));
 const Calculator = lazy(() => import("./pages/Calculator"));
 const Reference = lazy(() => import("./pages/Reference"));
 const Status = lazy(() => import("./pages/Status"));
@@ -31,6 +34,9 @@ function Router() {
     <Switch>
       {/* Public & authenticated routes */}
       <Route path="/" component={Home} />
+      <Route path="/terms" component={Legal} />
+      <Route path="/privacy" component={Legal} />
+      <Route path="/cookies" component={Legal} />
       <Route path="/calculator" component={Calculator} />
       <Route path="/reference" component={Reference} />
       <Route path="/payment-success" component={PaymentSuccess} />

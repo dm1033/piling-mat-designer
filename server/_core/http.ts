@@ -1,3 +1,8 @@
+import { brotliCompressSync, constants, gzipSync } from "node:zlib";
+import { pageFor, publicPages } from "../../shared/pages";
+import { pageStatus, renderPage } from "../pages";
+export { pageStatus } from "../pages";
+import { registerCounts } from "../analytics";
 import express, { type Express } from "express";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -48,6 +53,7 @@ export function createApp() {
     next();
   });
   app.use(express.json({ limit: "256kb" }));
+  registerCounts(app);
   registerOAuthRoutes(app);
   app.use(
     "/api/trpc",
@@ -59,40 +65,26 @@ export function createApp() {
   return app;
 }
 
-const pages = new Set([
-  "/",
-  "/calculator",
-  "/status",
-  "/reference",
-  "/payment-success",
-  "/account",
-  "/my-designs",
-  "/redeem",
-  "/blog",
-  "/cpd",
-  "/cpd-success",
-  "/for-contractors",
-  "/partner",
-  "/admin",
-  "/admin/users",
-  "/admin/designs",
-  "/admin/cpd-requests",
-]);
-
-export function pageStatus(pathname: string) {
-  const route = pathname.replace(/\/$/, "") || "/";
-  return pages.has(route) ||
-    /^\/admin\/designs\/\d+$/.test(route) ||
-    /^\/blog\/[a-z0-9-]+$/.test(route)
-    ? 200
-    : 404;
-}
-
 export function serveStatic(
   app: Express,
   root = path.join(import.meta.dirname, "public")
 ) {
   const template = readFileSync(path.join(root, "index.html"), "utf8");
+  const bodies = JSON.parse(
+    readFileSync(path.resolve(root, "../public-pages.json"), "utf8")
+  ) as Record<string, string>;
+  // Cache only known signed-out pages. Nothing here includes request data.
+  const pages = new Map(
+    publicPages.map(({ path }) => {
+      if (!bodies[path]) throw new Error("Missing pre-rendered page " + path);
+      const identity = Buffer.from(renderPage(template, path, bodies));
+      const gzip = gzipSync(identity);
+      const br = brotliCompressSync(identity, {
+        params: { [constants.BROTLI_PARAM_QUALITY]: 5 },
+      });
+      return [path, { identity, gzip, br }];
+    })
+  );
   const bundles = new Set(readdirSync(path.join(root, "assets")));
   app.use(
     "/assets",
@@ -118,21 +110,45 @@ export function serveStatic(
     res.set("Cache-Control", "public, max-age=0, must-revalidate");
     next();
   });
+  app.get(["/index.html", "/redeem"], (req, res) => {
+    const index = req.originalUrl.indexOf("?");
+    res.redirect(
+      301,
+      (req.path === "/redeem" ? "/calculator" : "/") +
+        (index >= 0 ? req.originalUrl.slice(index) : "")
+    );
+  });
   app.use(express.static(root, { index: false, redirect: false }));
   app.get("*", (req, res) => {
-    const status = pageStatus(req.path);
-    if (status === 404) res.set("X-Robots-Tag", "noindex");
+    const info = pageFor(req.path);
+    const page = pages.get(info.path);
+    if (page) {
+      if (info.path !== req.path) {
+        // Canonical redirects must keep UTM and checkout return parameters.
+        const index = req.originalUrl.indexOf("?");
+        return res.redirect(
+          301,
+          info.path + (index >= 0 ? req.originalUrl.slice(index) : "")
+        );
+      }
+      res.vary("Accept-Encoding");
+      const encoding = req.acceptsEncodings("br", "gzip", "identity");
+      res
+        .set("Cache-Control", "public, max-age=0, must-revalidate")
+        .type("html");
+      if (encoding === "br" || encoding === "gzip") {
+        return res.set("Content-Encoding", encoding).send(page[encoding]);
+      }
+      return res.send(page.identity);
+    }
+    res.set({
+      "X-Robots-Tag": "noindex, nofollow",
+      "Referrer-Policy": "no-referrer",
+    });
     res
-      .status(status)
-      .set("Cache-Control", "no-store")
+      .status(pageStatus(req.path))
+      .set("Cache-Control", "private, no-store")
       .type("html")
-      .send(
-        req.path === "/"
-          ? template.replace(
-              "</head>",
-              '<link rel="preload" as="image" imagesrcset="/brand/working-platform-640.webp 640w, /brand/working-platform-900.webp 900w, /brand/working-platform.webp 1664w" imagesizes="(max-width: 760px) 100vw, 75vw" fetchpriority="high"></head>'
-            )
-          : template
-      );
+      .send(renderPage(template, req.path));
   });
 }
