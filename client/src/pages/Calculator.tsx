@@ -1,10 +1,15 @@
-import { useState } from "react";
-import { Link } from "wouter";
+import { useMemo, useState } from "react";
 import {
-  calculateDesign,
-  type CalculationOutcome,
-  type DesignInputs,
-} from "@shared/bre470-calc";
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  CircleCheck,
+  CircleDashed,
+  OctagonAlert,
+  RotateCcw,
+  TriangleAlert,
+} from "lucide-react";
+import { calculateDesign, type DesignInputs } from "@shared/bre470-calc";
 import {
   GROUND_NOTICE,
   PLATFORM_NOTICE,
@@ -18,175 +23,274 @@ import {
   savedInputs,
   type CalculatorForm,
 } from "@/lib/calculator-form";
+import { QUOTE_URL } from "@/components/SiteFrame";
 import AuditTrail from "@/components/AuditTrail";
 import CalculatorFields from "@/components/CalculatorFields";
 import ReviewCheckout from "@/components/ReviewCheckout";
 import RiskPreview from "@/components/RiskPreview";
-import CrossSection from "@/components/CrossSection";
-import PlanView from "@/components/PlanView";
+import PlatformDrawing from "@/components/PlatformDrawing";
 import "./calculator.css";
+
+function focusPart(id: string) {
+  const element = document.getElementById(id);
+  if (!element) return;
+  element.focus({ preventScroll: true });
+  element.scrollIntoView({
+    block: element.matches("input,select") ? "center" : "start",
+  });
+}
+
+function openAudit() {
+  const audit = document.querySelector<HTMLDetailsElement>(
+    ".calc-page .audit-trail"
+  );
+  if (!audit) return;
+  audit.open = true;
+  const final = audit.querySelector<HTMLDetailsElement>("details:last-child");
+  if (final) final.open = true;
+  audit.querySelector("summary")?.focus({ preventScroll: true });
+  audit.scrollIntoView({ block: "start" });
+}
 
 export default function Calculator() {
   const [form, setForm] = useState<CalculatorForm>(emptyForm);
   const [saved, setSaved] = useState(savedInputs);
-  const [checked, setChecked] = useState<CalculationOutcome | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const inputs = useMemo(() => readInputs(form), [form]);
+  const checked = useMemo(() => calculateDesign(inputs), [inputs]);
+  const result = checked.status === "refuse" ? null : checked;
+  const problem = checked.status === "refuse" ? checked : null;
+  const missing =
+    problem?.code === "input" &&
+    problem.field &&
+    !form[problem.field as keyof CalculatorForm];
+  const state = missing ? "waiting" : checked.status;
+  const status = missing
+    ? "Awaiting inputs"
+    : problem
+      ? problem.code === "input"
+        ? "Check entry"
+        : "Outside scope"
+      : result?.status === "warning"
+        ? "Review warnings"
+        : "Scope checks passed";
+  const Status = missing
+    ? CircleDashed
+    : problem
+      ? OctagonAlert
+      : result?.status === "warning"
+        ? TriangleAlert
+        : CircleCheck;
+  const next = problem?.field || "result";
+  const finalLine = result?.steps
+    .at(-1)
+    ?.lines.find(line => line.symbol === "D");
+  const formula =
+    finalLine && `${finalLine.formula} = ${finalLine.substitution} mm`;
   function update(fields: Partial<CalculatorForm>) {
     setForm(current => ({ ...current, ...fields }));
-    setChecked(null);
+    setConfirmClear(false);
   }
-  function reset() {
+  function discard() {
     setSaved(null);
     forgetInputs();
-    setForm(emptyForm);
-    setChecked(null);
   }
-  const result = checked?.status === "refuse" ? null : checked;
-  const inputs = readInputs(form);
+  function reset() {
+    discard();
+    setConfirmClear(false);
+    setForm(emptyForm);
+    focusPart("slopePercent");
+  }
   return (
-    <main className="min-h-screen text-[#0B192C] bg-slate-100">
-      <nav className="bg-[#0B192C] text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 py-5 px-6">
-          <Link href="/" className="font-bold">
-            BRE470 Piling Mat Designer
-          </Link>
-          <div className="flex gap-4 underline">
-            <Link href="/reference">Method and scope</Link>
-            <Link href="/status">Review status</Link>
-          </div>
+    <div className="calc-page tw-wrap" data-state={state}>
+      <header className="calc-head">
+        <div>
+          <p className="tw-eyebrow">
+            BRE470 <span aria-hidden>/</span> Appendix A
+          </p>
+          <h1>Piling mat calculator</h1>
+          <p>
+            Calculate a preliminary thickness with reference to BR 470 (BRE
+            2004). Results update as you type.
+          </p>
         </div>
-      </nav>
-      <div className="max-w-6xl mx-auto p-5 space-y-6">
-        <h1 className="text-3xl font-bold">
-          Preliminary piling mat calculation
-        </h1>
-        <p>With reference to BR 470 (BRE 2004) Appendix A. {GROUND_NOTICE}</p>
-        {saved && (
-          <div className="bg-white p-5 space-y-3 border rounded">
-            <p>
-              This tab has entries from your last sign-in or checkout. Confirm
-              that the site and supplier sheet still apply.
-            </p>
-            <div className="flex gap-4 flex-wrap">
-              <button
-                className="calc-submit"
-                onClick={() => {
-                  setForm(saved);
-                  setSaved(null);
-                  forgetInputs();
-                  setChecked(calculateDesign(readInputs(saved)));
-                }}
-              >
-                Restore my entries
-              </button>
-              <button onClick={reset} className="underline">
-                Discard
-              </button>
-            </div>
+        {confirmClear ? (
+          <div className="calc-confirm" role="group" aria-label="Confirm reset">
+            <button onClick={reset}>Clear all inputs</button>
+            <button onClick={() => setConfirmClear(false)}>Cancel</button>
           </div>
+        ) : (
+          <button
+            type="button"
+            className="calc-reset"
+            onClick={() => setConfirmClear(true)}
+          >
+            <RotateCcw size={16} aria-hidden />
+            Reset
+          </button>
         )}
-        <div className="grid gap-6 lg:grid-cols-2 items-start">
+      </header>
+      {saved && (
+        <div className="calc-restore">
+          <p>
+            This tab has entries from your last sign-in or checkout. Confirm
+            that the site and supplier sheet still apply before restoring.
+          </p>
+          <button
+            className="tw-button"
+            onClick={() => {
+              setForm(saved);
+              discard();
+              focusPart("slopePercent");
+            }}
+          >
+            Restore my entries
+          </button>
+          <button onClick={discard} className="underline">
+            Discard
+          </button>
+        </div>
+      )}
+      <div className="calc-grid">
+        <div className="calc-left">
           <form
+            className="calc-panel"
+            aria-label="Calculation inputs"
             onSubmit={e => {
               e.preventDefault();
-              setChecked(calculateDesign(inputs));
-              document.getElementById("result")?.focus();
+              focusPart(next);
             }}
-            className="space-y-4"
           >
-            <CalculatorFields form={form} update={update} />
+            <CalculatorFields
+              form={form}
+              update={update}
+              problem={missing ? null : problem}
+            />
             <button className="calc-submit">
-              Calculate preliminary thickness
-            </button>
-            <button
-              type="button"
-              className="underline min-h-12"
-              onClick={reset}
-            >
-              Clear all inputs
+              {problem?.field ? "Go to next input" : "View result"}{" "}
+              <ArrowRight size={18} aria-hidden />
             </button>
           </form>
-          <section
-            id="result"
-            className="space-y-4 min-w-0 lg:sticky lg:top-5"
-            tabIndex={-1}
-          >
-            <div className="review-mark bg-amber-100 text-amber-950 p-3 font-bold text-center text-sm">
-              {PRELIMINARY}
-            </div>
-            <div
-              aria-live="polite"
-              className="p-5 bg-white border rounded-lg space-y-2"
-            >
-              {!checked ? (
-                <>
-                  <h2 className="font-bold text-xl">
-                    Enter the site and plant data
-                  </h2>
-                  <p>
-                    Calculate to see a thickness, the substituted equations or a
-                    reason why this case needs help.
-                  </p>
-                </>
-              ) : checked.status === "refuse" ? (
-                <>
-                  <h2 className="font-bold text-xl text-red-900">
-                    {checked.code === "input"
-                      ? "Check your inputs"
-                      : "Outside scope"}
-                  </h2>
-                  <p>{checked.reason}</p>
-                </>
-              ) : (
-                <>
-                  <h2 className="text-base font-semibold">
-                    {checked.status === "warning"
-                      ? "Review warnings"
-                      : "Scope checks passed"}
-                  </h2>
-                  <p className="font-bold text-4xl">
-                    {checked.designThicknessMm} mm
-                  </p>
-                  <p>{checked.summary}</p>
-                  {checked.warnings.map(w => (
-                    <p key={w} className="text-amber-950 text-sm">
-                      {w}
-                    </p>
-                  ))}
-                </>
-              )}
-              <p className="text-sm text-slate-600">
-                {PROCEDURE_NOTICE} {PLATFORM_NOTICE}
-              </p>
-            </div>
-            {result && (
-              <>
-                <AuditTrail result={result} />
-                <div className="bg-white p-4 grid grid-cols-2 rounded-lg gap-3">
-                  <CrossSection
-                    thickness={result.designThicknessMm}
-                    trackWidth={inputs.W}
-                    subgradeType={form.subgradeType}
-                    useReinforcement={form.useReinforcement}
-                  />
-                  <PlanView
-                    thickness={result.designThicknessMm}
-                    trackWidth={inputs.W}
-                    trackLength={inputs.L1}
-                  />
-                </div>
-                <RiskPreview inputs={inputs} result={result} />
-                <ReviewCheckout form={form} inputs={inputs as DesignInputs} />
-              </>
-            )}
-            <a
-              className="block font-semibold underline py-3"
-              href="https://www.temporaryworksconsulting.com/quote.html?need=working-platform-piling-mat"
-            >
-              Need it designed for you? Get a quote
+          <div className="calc-notes">
+            <p>
+              {GROUND_NOTICE} {PROCEDURE_NOTICE}
+            </p>
+            <p>{PLATFORM_NOTICE}</p>
+            <a className="calc-help" href={QUOTE_URL}>
+              Need it designed for you? Get a quote{" "}
+              <ArrowUpRight size={17} aria-hidden />
             </a>
-          </section>
+          </div>
         </div>
+        <section
+          id="result"
+          className="calc-right"
+          aria-label="Preliminary result"
+          tabIndex={-1}
+        >
+          <div className="calc-live">
+            <div className="calc-status-line">
+              <h2>Platform thickness</h2>
+              <span>
+                <Status size={18} aria-hidden />
+                {status}
+              </span>
+            </div>
+            <div aria-live="polite" aria-atomic="true" className="sr-only">
+              {status}. {problem?.reason || result?.summary}{" "}
+              {result?.warnings.join(" ")} {PRELIMINARY}
+            </div>
+            <div className="calc-summary">
+              {result ? (
+                <button
+                  className="calc-number"
+                  type="button"
+                  onClick={openAudit}
+                  title={formula}
+                >
+                  {result.designThicknessMm}
+                  <span>mm</span>
+                  <span className="sr-only">
+                    Open calculation audit trail. {formula}
+                  </span>
+                </button>
+              ) : (
+                <p className="calc-number" aria-label="No thickness available">
+                  —<span>mm</span>
+                </p>
+              )}
+              {result ? (
+                <div className="calc-context">
+                  <p>
+                    {inputs.useReinforcement ? "Reinforced" : "Unreinforced"} ·{" "}
+                    {inputs.subgradeType} ground
+                  </p>
+                  <div className="calc-links">
+                    <button type="button" onClick={openAudit}>
+                      Show calculation
+                      <ArrowDown size={15} aria-hidden />
+                    </button>
+                    <button type="button" onClick={() => focusPart("review")}>
+                      Review options
+                      <ArrowDown size={15} aria-hidden />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="calc-context">
+                  <p>{problem?.reason}</p>
+                  {problem?.field && (
+                    <button type="button" onClick={() => focusPart(next)}>
+                      {missing ? "Go to next input" : "Check this input"}
+                      <ArrowRight size={15} aria-hidden />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            {result?.warnings.map(w => (
+              <p className="calc-caution" key={w}>
+                {w}
+              </p>
+            ))}
+            <p className="review-mark">{PRELIMINARY}</p>
+          </div>
+          <PlatformDrawing
+            inputs={inputs}
+            thickness={result?.designThicknessMm}
+          />
+        </section>
       </div>
-    </main>
+      {result && (
+        <div className="calc-more">
+          <div className="calc-detail">
+            <AuditTrail result={result} />
+            <RiskPreview inputs={inputs} result={result} />
+          </div>
+          <ReviewCheckout form={form} inputs={inputs as DesignInputs} />
+        </div>
+      )}
+      <button
+        className="calc-dock"
+        type="button"
+        onClick={() => focusPart(next)}
+      >
+        <span className="tw-wrap">
+          <span>
+            <Status size={17} aria-hidden />
+            {status}
+          </span>
+          <strong>
+            {result
+              ? result.designThicknessMm + " mm"
+              : problem?.field
+                ? "Go to input"
+                : "Details"}
+            <ArrowRight size={18} aria-hidden />
+          </strong>
+          <small>{PRELIMINARY}</small>
+        </span>
+      </button>
+    </div>
   );
 }

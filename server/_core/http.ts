@@ -1,5 +1,5 @@
 import express, { type Express } from "express";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { appRouter } from "../routers";
@@ -93,8 +93,20 @@ export function serveStatic(
   root = path.join(import.meta.dirname, "public")
 ) {
   const template = readFileSync(path.join(root, "index.html"), "utf8");
+  const bundles = new Set(readdirSync(path.join(root, "assets")));
   app.use(
     "/assets",
+    (req, res, next) => {
+      if (!/^\/[\w.-]+\.(?:js|css)$/.test(req.path)) return next();
+      res.vary("Accept-Encoding");
+      const encoding = req.acceptsEncodings("br", "gzip", "identity");
+      if (!encoding || encoding === "identity") return next();
+      const extension = encoding === "br" ? ".br" : ".gz";
+      if (!bundles.has(req.path.slice(1) + extension)) return next();
+      res.type(path.extname(req.path)).set("Content-Encoding", encoding);
+      req.url = req.path + extension;
+      next();
+    },
     express.static(path.join(root, "assets"), { maxAge: "1y", immutable: true })
   );
   // Public, credential-free static module only. API responses never opt into CORS.
@@ -114,6 +126,13 @@ export function serveStatic(
       .status(status)
       .set("Cache-Control", "no-store")
       .type("html")
-      .send(template);
+      .send(
+        req.path === "/"
+          ? template.replace(
+              "</head>",
+              '<link rel="preload" as="image" imagesrcset="/brand/working-platform-640.webp 640w, /brand/working-platform-900.webp 900w, /brand/working-platform.webp 1664w" imagesizes="(max-width: 760px) 100vw, 75vw" fetchpriority="high"></head>'
+            )
+          : template
+      );
   });
 }

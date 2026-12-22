@@ -1,37 +1,17 @@
 import { toast } from "sonner";
 import { statusLabel, type ReviewState } from "@shared/review";
 import { downloadBase64Pdf } from "@/lib/utils";
-import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { getLoginUrl } from "@/const";
-import {
-  HardHat,
-  ArrowLeft,
-  FileCheck,
-  Calculator,
-  BookOpen,
-  Loader2,
-  FileText,
-  Clock,
-  CheckCircle2,
-  Download,
-  Mail,
-} from "lucide-react";
+import { Calculator, BookOpen, Loader2, FileText, Clock, CheckCircle2, Download } from "lucide-react";
 
 export default function Account() {
   const { user, isAuthenticated, loading: authLoading, logout } = useAuth();
-  const [, setLocation] = useLocation();
-
-  // Redirect to login if not authenticated
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      window.location.href = getLoginUrl();
-    }
-  }, [authLoading, isAuthenticated]);
+  const signIn = trpc.auth.enabled.useQuery();
 
   // Fetch user's designs
   const designsQuery = trpc.design.list.useQuery(undefined, {
@@ -41,45 +21,40 @@ export default function Account() {
     enabled: isAuthenticated,
   });
 
-  if (authLoading) {
+  if (authLoading || signIn.isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-[55vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
+  if (!isAuthenticated) {
+    return (
+      <section className="mx-auto max-w-xl p-6 py-14 space-y-5">
+        <h1 className="text-3xl font-bold">My designs</h1>
+        {signIn.data ? (
+          <a className="tw-button" href={getLoginUrl()}>
+            Sign in to view your designs
+          </a>
+        ) : (
+          <p>
+            Sign-in is currently unavailable. You can still check the review
+            status with your reference and checkout email.
+          </p>
+        )}
+        <Link className="block underline py-3" href="/status">
+          Check review status
+        </Link>
+      </section>
+    );
+  }
   const designs = designsQuery.data || [];
   const totalDesigns = countQuery.data?.count || 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border">
-        <div className="container flex items-center justify-between h-14">
-          <div className="flex items-center gap-2">
-            <Link href="/">
-              <Button variant="ghost" size="sm" className="gap-1">
-                <ArrowLeft className="w-4 h-4" /> Home
-              </Button>
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/calculator">
-              <Button variant="ghost" size="sm" className="text-sm">
-                <Calculator className="w-4 h-4 mr-1" /> Calculator
-              </Button>
-            </Link>
-            <Link href="/reference">
-              <Button variant="ghost" size="sm" className="text-sm">
-                <BookOpen className="w-4 h-4 mr-1" /> Reference
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 pb-16">
+    <div className="min-h-[55vh] flex flex-col bg-background">
+      <div className="flex-1 pb-16">
         <div className="container py-6 space-y-6">
           {/* Title & User Info */}
           <div className="flex items-start justify-between">
@@ -147,19 +122,19 @@ export default function Account() {
                 <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
                   <FileText className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <h3 className="font-heading text-lg font-bold mb-2">
+                <h2 className="font-heading text-lg font-bold mb-2">
                   No designs yet
-                </h3>
+                </h2>
                 <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
                   Design free in the calculator, then submit for engineering
                   review to see it here.
                 </p>
-                <Link href="/calculator">
-                  <Button size="lg" className="gap-2">
+                <Button asChild size="lg" className="gap-2">
+                  <Link href="/calculator">
                     <Calculator className="w-5 h-5" />
-                    Start Your First Design
-                  </Button>
-                </Link>
+                    Start free calculation
+                  </Link>
+                </Button>
               </CardContent>
             </Card>
           ) : (
@@ -170,7 +145,7 @@ export default function Account() {
             </div>
           )}
         </div>
-      </main>
+      </div>
     </div>
   );
 }
@@ -203,7 +178,7 @@ function DesignCard({ design }: { design: DesignCardDesign }) {
   return (
     <Card className={`${isPaid ? "border-success/30" : "border-warning/30"}`}>
       <CardContent className="pt-4 pb-4">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col md:flex-row items-start justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
             <div
               className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${

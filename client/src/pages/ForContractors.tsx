@@ -12,12 +12,12 @@ export default function ForContractors({
   partner?: boolean;
 }) {
   return (
-    <main className="min-h-screen bg-slate-100 text-[#0B192C]">
+    <div className="min-h-[55vh] bg-slate-100 text-[#0B192C]">
       <div className="bg-[#0B192C] text-white">
         <div className="max-w-5xl mx-auto px-6 py-10 space-y-7">
-          <Link href="/" className="underline font-semibold inline-block py-2">
-            BRE470 Piling Mat Designer
-          </Link>
+          <p className="tw-eyebrow tw-eyebrow-dark">
+            BRE470 / {partner ? "Teams" : "Contractors"}
+          </p>
           <h1 className="text-4xl sm:text-5xl max-w-3xl font-bold">
             {partner
               ? "Plan a working platform calculation with your team"
@@ -88,6 +88,6 @@ export default function ForContractors({
           </a>
         </nav>
       </div>
-    </main>
+    </div>
   );
 }

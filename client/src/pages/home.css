@@ -1,0 +1,229 @@
+.home-intro {
+  position: relative;
+  isolation: isolate;
+  background: var(--tw-navy);
+  color: white;
+  overflow: hidden;
+}
+.home-image {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: 75%;
+  object-fit: cover;
+  object-position: 52% 48%;
+  z-index: -2;
+}
+.home-intro:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      #0b192c 24%,
+      rgb(11 25 44/0.93) 32%,
+      rgb(11 25 44/0.7) 45%,
+      rgb(11 25 44/0.11) 68%,
+      transparent 92%
+    ),
+    linear-gradient(0deg, rgb(11 25 44/0.25), transparent 30%);
+}
+.home-hero {
+  display: flex;
+  align-items: center;
+  min-height: clamp(510px, 42vw, 670px);
+  padding-block: clamp(70px, 6vw, 116px);
+}
+.home-copy {
+  max-width: 48%;
+}
+.home-intro .tw-eyebrow {
+  color: #f1ce90;
+}
+.home-copy h1 {
+  font-size: clamp(60px, 6.5vw, 102px);
+  line-height: 0.99;
+  max-width: 10ch;
+  font-weight: 600;
+  letter-spacing: -0.058em;
+  margin: 22px 0 24px;
+}
+.home-copy h1 + p {
+  max-width: 40ch;
+  color: #e7eef5;
+  font-size: clamp(18px, 1.42vw, 22px);
+  line-height: 1.55;
+}
+.home-actions {
+  display: flex;
+  gap: 14px 28px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 34px;
+}
+.hero-status,
+.home-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  min-height: 48px;
+  text-decoration: underline;
+}
+.hero-status:hover {
+  color: var(--tw-bright);
+}
+.home-band {
+  padding-block: clamp(56px, 6.8vw, 104px);
+}
+.home-band h2,
+.home-summary h2 {
+  font-size: clamp(32px, 3.6vw, 54px);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  margin: 14px 0 26px;
+}
+.home-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 5vw, 84px);
+  margin-top: 48px;
+}
+.home-flow li {
+  border-top: 1px solid #9ba9ae;
+  padding-top: 20px;
+}
+.home-flow span {
+  font: 500 16px var(--tw-num);
+  color: var(--tw-teal-ink);
+}
+.home-flow h3 {
+  font-size: clamp(21px, 1.8vw, 27px);
+  margin: 18px 0 12px;
+  font-weight: 600;
+}
+.home-flow p,
+.home-summary p {
+  color: var(--tw-muted);
+  font-size: 17px;
+  line-height: 1.65;
+  max-width: 54ch;
+}
+.home-summary {
+  background: white;
+  padding-block: 62px;
+}
+.home-summary .tw-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+}
+.home-summary h2 {
+  margin-top: 0;
+}
+.home-contact {
+  margin-top: 18px;
+  color: var(--tw-teal-ink);
+}
+@media (max-width: 980px) {
+  .home-copy {
+    max-width: 60%;
+  }
+  .home-intro:before {
+    background: linear-gradient(
+      90deg,
+      #0b192c 21%,
+      rgba(11, 25, 44, 0.84) 43%,
+      rgba(11, 25, 44, 0.1) 94%
+    );
+  }
+  .home-image {
+    width: 71%;
+    object-position: 57% center;
+  }
+}
+@media (max-width: 760px) {
+  .home-intro {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-hero {
+    padding: 48px 0 24px;
+    min-height: 0;
+  }
+  .home-copy {
+    max-width: 100%;
+    width: 100%;
+  }
+  .home-copy h1 {
+    font-size: clamp(52px, 12vw, 73px);
+    margin: 18px 0 20px;
+  }
+  .home-copy h1 + p {
+    font-size: 18px;
+  }
+  .home-intro:before {
+    inset: auto 0 0;
+    height: clamp(235px, 56vw, 340px);
+    background: linear-gradient(180deg, #0b192c, transparent 32%);
+  }
+  .home-image {
+    width: 100%;
+    height: clamp(235px, 56vw, 340px);
+    position: relative;
+    order: 2;
+    object-position: center 66%;
+  }
+  .home-actions {
+    margin-top: 22px;
+    gap: 8px 24px;
+  }
+  .home-flow,
+  .home-summary .tw-wrap {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .home-flow {
+    margin-top: 30px;
+  }
+  .home-flow h3 {
+    margin: 0 0 12px;
+  }
+  .home-flow li {
+    display: grid;
+    gap: 0 18px;
+    grid-template-columns: auto 1fr;
+  }
+  .home-flow p {
+    grid-column: 2;
+  }
+  .home-flow span {
+    padding-top: 0.25em;
+  }
+  .home-summary {
+    padding-block: 46px;
+  }
+}
+@media (max-width: 475px) {
+  .home-hero {
+    padding-top: 38px;
+    padding-bottom: 0;
+  }
+  .home-actions .tw-button,
+  .hero-status {
+    width: 100%;
+    justify-content: center;
+  }
+  .home-intro .tw-eyebrow {
+    font-size: 11px;
+  }
+  .home-image {
+    height: 225px;
+  }
+  .home-intro:before {
+    height: 225px;
+  }
+}

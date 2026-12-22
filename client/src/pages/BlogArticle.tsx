@@ -6,15 +6,10 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link, useParams } from "wouter";
-import { useAuth } from "@/_core/hooks/useAuth";
-import {
-  HardHat, BookOpen, Calculator, ArrowLeft, ArrowRight, Clock, User,
-  FileCheck, Tag, Share2, CheckCircle2
-} from "lucide-react";
+import { Calculator, ArrowLeft, ArrowRight, Clock, User, Tag, Share2, CheckCircle2 } from "lucide-react";
 import { BLOG_ARTICLES, getArticleBySlug } from "@/data/blog-articles";
 
 export default function BlogArticle() {
-  const { isAuthenticated } = useAuth();
   const params = useParams<{ slug: string }>();
   const article = getArticleBySlug(params.slug || "");
 
@@ -65,7 +60,7 @@ export default function BlogArticle() {
         },
         "publisher": {
           "@type": "Organization",
-          "name": "Temporary Works Consulting Ltd"
+          "name": "Temporary Works Consulting & Design Ltd"
         },
         "datePublished": article.date,
         "url": articleUrl,
@@ -85,14 +80,12 @@ export default function BlogArticle() {
 
   if (!article) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background">
+      <div className="min-h-[55vh] flex flex-col items-center justify-center bg-background">
         <h1 className="font-heading text-2xl font-bold mb-4">Article Not Found</h1>
         <p className="text-muted-foreground mb-6">The article you're looking for doesn't exist.</p>
-        <Link href="/blog">
-          <Button variant="outline" className="gap-2">
+        <Button asChild variant="outline" className="gap-2"><Link href="/blog">
             <ArrowLeft className="w-4 h-4" /> Back to Blog
-          </Button>
-        </Link>
+          </Link></Button>
       </div>
     );
   }
@@ -106,39 +99,7 @@ export default function BlogArticle() {
   const nextArticle = currentIdx < BLOG_ARTICLES.length - 1 ? BLOG_ARTICLES[currentIdx + 1] : null;
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border">
-        <div className="container flex items-center justify-between h-14">
-          <Link href="/">
-            <div className="flex items-center gap-2 cursor-pointer">
-              <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
-                <HardHat className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="font-heading font-bold text-lg tracking-tight">BRE470</span>
-            </div>
-          </Link>
-          <nav className="flex items-center gap-2">
-            <Link href="/blog">
-              <Button variant="ghost" size="sm" className="text-sm">
-                <BookOpen className="w-4 h-4 mr-1" /> Blog
-              </Button>
-            </Link>
-            {isAuthenticated && (
-              <Link href="/my-designs">
-                <Button variant="ghost" size="sm" className="text-sm">
-                  <FileCheck className="w-4 h-4 mr-1" /> My Designs
-                </Button>
-              </Link>
-            )}
-            <Link href="/calculator">
-              <Button size="sm" className="text-sm font-semibold">
-                <Calculator className="w-4 h-4 mr-1" /> Design Tool
-              </Button>
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="min-h-[55vh] flex flex-col">
 
       {/* Article Hero */}
       <section className="relative overflow-hidden">
@@ -147,11 +108,9 @@ export default function BlogArticle() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-black/30" />
         </div>
         <div className="relative z-10 container py-16 sm:py-20">
-          <Link href="/blog">
-            <Button variant="ghost" size="sm" className="text-white/70 hover:text-white mb-6 -ml-2 gap-1">
+          <Button asChild variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/15 mb-6 -ml-2 gap-1"><Link href="/blog">
               <ArrowLeft className="w-4 h-4" /> Back to Blog
-            </Button>
-          </Link>
+            </Link></Button>
           <div className="flex flex-wrap gap-2 mb-4">
             {article.tags.map((tag) => (
               <span
@@ -253,13 +212,11 @@ export default function BlogArticle() {
                 <p className="text-muted-foreground mb-4 max-w-lg mx-auto">
                   Calculate for free. The £299.99 fee submits your inputs for engineering review. The reviewer may ask for further information before issue.
                 </p>
-                <Link href="/calculator">
-                  <Button size="lg" className="h-12 px-8 font-heading font-bold gap-2">
+                <Button asChild size="lg" className="h-12 px-8 font-heading font-bold gap-2"><Link href="/calculator">
                     <Calculator className="w-5 h-5" />
                     Start Your Design
                     <ArrowRight className="w-5 h-5" />
-                  </Button>
-                </Link>
+                  </Link></Button>
               </CardContent>
             </Card>
 
@@ -341,34 +298,6 @@ export default function BlogArticle() {
           )}
         </div>
       </article>
-
-      {/* Footer */}
-      <footer className="bg-card border-t border-border py-8">
-        <div className="container">
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-            <Link href="/">
-              <div className="flex items-center gap-2 cursor-pointer">
-                <div className="w-6 h-6 rounded bg-primary flex items-center justify-center">
-                  <HardHat className="w-4 h-4 text-primary-foreground" />
-                </div>
-                <span className="font-heading font-bold text-sm">BRE470 Piling Mat Designer</span>
-              </div>
-            </Link>
-            <div className="text-sm text-muted-foreground text-center sm:text-right">
-              <p>Temporary Works Consulting Ltd</p>
-              <p>
-                <a href="mailto:temporaryworksconsultingltd@outlook.com" className="hover:text-primary transition-colors">
-                  temporaryworksconsultingltd@outlook.com
-                </a>
-                {" | "}
-                <a href="tel:+4407900984900" className="hover:text-primary transition-colors">
-                  07900 984900
-                </a>
-              </p>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

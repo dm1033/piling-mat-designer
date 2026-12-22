@@ -40,9 +40,9 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-sans: 'Source Sans 3', 'Source Sans Pro', system-ui, sans-serif;
-  --font-heading: 'Space Grotesk', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-heading: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -51,42 +51,42 @@
 
 :root {
   --radius: 0.5rem;
-  /* Site Engineer's Companion: warm concrete, construction-site palette */
-  --background: oklch(0.965 0.008 70);
-  --foreground: oklch(0.2 0.01 50);
-  --card: oklch(0.99 0.003 70);
-  --card-foreground: oklch(0.2 0.01 50);
+  /* Consultancy navy with accessible teal on warm stone. */
+  --background: #f8f6f3;
+  --foreground: #0b192c;
+  --card: #fff;
+  --card-foreground: #0b192c;
   --popover: oklch(0.99 0.003 70);
   --popover-foreground: oklch(0.2 0.01 50);
-  --primary: oklch(0.55 0.18 40);
-  --primary-foreground: oklch(0.99 0 0);
+  --primary: #086d66;
+  --primary-foreground: #fff;
   --secondary: oklch(0.93 0.008 70);
   --secondary-foreground: oklch(0.35 0.02 50);
   --muted: oklch(0.94 0.006 70);
-  --muted-foreground: oklch(0.5 0.015 50);
-  --accent: oklch(0.93 0.008 70);
-  --accent-foreground: oklch(0.2 0.01 50);
-  --destructive: oklch(0.55 0.22 25);
+  --muted-foreground: #465469;
+  --accent: #e0f1ed;
+  --accent-foreground: #0b192c;
+  --destructive: #ab2525;
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.88 0.01 70);
-  --input: oklch(0.91 0.008 70);
-  --ring: oklch(0.55 0.18 40);
-  --success: oklch(0.52 0.15 155);
+  --border: #cdd5db;
+  --input: #788690;
+  --ring: #0d756e;
+  --success: #086253;
   --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.72 0.17 65);
+  --warning: #965304;
   --warning-foreground: oklch(0.2 0.01 50);
   --chart-1: oklch(0.55 0.18 40);
   --chart-2: oklch(0.52 0.15 155);
   --chart-3: oklch(0.72 0.17 65);
   --chart-4: oklch(0.5 0.1 250);
   --chart-5: oklch(0.6 0.12 30);
-  --sidebar: oklch(0.25 0.015 50);
-  --sidebar-foreground: oklch(0.92 0.005 70);
-  --sidebar-primary: oklch(0.55 0.18 40);
+  --sidebar: #0b192c;
+  --sidebar-foreground: #f8f6f3;
+  --sidebar-primary: #5eead4;
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.32 0.015 50);
+  --sidebar-accent: #173b53;
   --sidebar-accent-foreground: oklch(0.92 0.005 70);
-  --sidebar-border: oklch(0.35 0.01 50);
+  --sidebar-border: #355067;
   --sidebar-ring: oklch(0.55 0.18 40);
 }
 
@@ -98,7 +98,12 @@
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
   }
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-heading);
   }
   button:not(:disabled),
@@ -167,14 +172,35 @@
 }
 
 @media print {
-  .review-mark {
+  /* Named pages keep this warning off ordinary pages. The diagonal watermark is
+     a second safeguard for engines that lack margin-box support. */
+  @page preliminary {
+    margin: 20mm 12mm;
+    @top-center {
+      content: "PRELIMINARY — NOT FOR CONSTRUCTION";
+      font: bold 12pt sans-serif;
+      color: #111;
+    }
+  }
+  body:has(.review-mark) {
+    page: preliminary;
+  }
+  body:has(.review-mark)::after {
+    content: "PRELIMINARY — NOT FOR CONSTRUCTION";
     display: block;
     position: fixed;
-    inset: 0 0 auto;
+    inset: 50% -15% auto;
+    transform: rotate(-36deg);
+    color: #111;
+    opacity: 0.13;
+    text-align: center;
+    font: bold 24pt sans-serif;
+    z-index: 500;
+  }
+  .review-mark {
+    font: bold 11pt sans-serif;
+    text-align: center;
     color: #111;
     background: white;
-    text-align: center;
-    font: bold 12pt sans-serif;
-    z-index: 500;
   }
 }

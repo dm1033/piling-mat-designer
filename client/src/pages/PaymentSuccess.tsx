@@ -7,7 +7,6 @@ import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function PaymentSuccess() {
   const id = Number(new URLSearchParams(useSearch()).get("design_id"));
-  useEffect(forgetInputs, []);
   const { isAuthenticated } = useAuth();
   const { data } = trpc.design.list.useQuery(undefined, {
     enabled: isAuthenticated && Number.isSafeInteger(id) && id > 0,
@@ -17,11 +16,18 @@ export default function PaymentSuccess() {
         : false,
   });
   const paid = data?.find(d => d.id === id && d.paymentStatus === "completed");
+  useEffect(() => {
+    if (paid) forgetInputs();
+  }, [paid]);
   return (
-    <main className="container max-w-xl py-20 space-y-6">
+    <div className="container max-w-xl py-20 space-y-6">
       <p className="font-mono text-sm">BRE470 / Engineering review</p>
-      <h1 className="font-heading font-bold text-3xl" role="status">
-        {paid ? "Payment received" : "Awaiting payment confirmation"}
+      <h1 className="font-heading font-bold text-3xl" aria-live="polite">
+        {paid
+          ? "Payment received"
+          : isAuthenticated && id > 0
+            ? "Awaiting payment confirmation"
+            : "Check your review status"}
       </h1>
       {paid && (
         <p>
@@ -38,6 +44,6 @@ export default function PaymentSuccess() {
       <Link className="inline-block underline p-3" href="/calculator">
         Free calculator
       </Link>
-    </main>
+    </div>
   );
 }

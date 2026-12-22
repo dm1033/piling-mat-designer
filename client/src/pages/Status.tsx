@@ -21,14 +21,8 @@ export default function Status() {
     setNote("");
   }
   return (
-    <main className="min-h-screen px-5 py-8 bg-slate-100 text-[#0B192C]">
+    <div className="min-h-[55vh] px-5 py-8 bg-slate-100 text-[#0B192C]">
       <div className="mx-auto max-w-xl space-y-6">
-        <Link
-          href="/"
-          className="inline-flex items-center min-h-11 gap-2 font-semibold underline"
-        >
-          <ArrowLeft size={16} aria-hidden /> BRE470 Piling Mat Designer
-        </Link>
         <h1 className="text-3xl sm:text-4xl font-bold">
           Check your review status
         </h1>
@@ -156,6 +150,6 @@ export default function Status() {
           Return to the calculator
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

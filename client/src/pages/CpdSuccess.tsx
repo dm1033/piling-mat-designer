@@ -7,18 +7,7 @@ import { Link, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
-import {
-  CheckCircle2,
-  ArrowLeft,
-  Calculator,
-  GraduationCap,
-  HardHat,
-  Mail,
-  Calendar,
-  Building2,
-  AlertTriangle,
-  Loader2,
-} from "lucide-react";
+import { CheckCircle2, ArrowLeft, Calculator, GraduationCap, Mail, Calendar, Building2, AlertTriangle, Loader2 } from "lucide-react";
 
 export default function CpdSuccess() {
   const searchString = useSearch();
@@ -146,19 +135,7 @@ export default function CpdSuccess() {
 /** Shared page shell with header */
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border">
-        <div className="container flex items-center justify-between h-14">
-          <Link href="/">
-            <div className="flex items-center gap-2 cursor-pointer">
-              <div className="w-8 h-8 rounded bg-primary flex items-center justify-center">
-                <HardHat className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="font-heading font-bold text-lg tracking-tight">BRE470</span>
-            </div>
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-[55vh] flex flex-col bg-background text-foreground">
       <div className="flex-1 flex items-center justify-center py-16 px-4">
         <div className="max-w-lg w-full">{children}</div>
       </div>
@@ -170,16 +147,12 @@ function PageShell({ children }: { children: React.ReactNode }) {
 function NavButtons() {
   return (
     <div className="flex flex-col sm:flex-row justify-center gap-3">
-      <Link href="/">
-        <Button variant="outline">
+      <Button asChild variant="outline"><Link href="/">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back to Home
-        </Button>
-      </Link>
-      <Link href="/calculator">
-        <Button>
+        </Link></Button>
+      <Button asChild><Link href="/calculator">
           <Calculator className="w-4 h-4 mr-2" /> Try the Design Tool
-        </Button>
-      </Link>
+        </Link></Button>
     </div>
   );
 }
