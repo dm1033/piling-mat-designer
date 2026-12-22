@@ -27,7 +27,7 @@ export default function CpdSuccess() {
   const sessionId = params.get("session_id");
 
   const { data: cpd, isLoading, error } = trpc.cpd.get.useQuery(
-    { cpdId: Number(cpdId) },
+    { cpdId: Number(cpdId), sessionId: sessionId || "" },
     { enabled: !!cpdId && !!sessionId, retry: false }
   );
 

@@ -1,6 +1,7 @@
-import { eq, desc, sql, and } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { eq, desc, sql, and, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, designs, cpdRequests, InsertCpdRequest } from "../drizzle/schema";
+import { type Design, InsertUser, users, designs, cpdRequests, InsertCpdRequest } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -26,8 +27,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 
   const db = await getDb();
   if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
-    return;
+    throw new Error("Database not available");
   }
 
   try {
@@ -92,29 +92,10 @@ export async function updateUserStripeCustomerId(userId: number, stripeCustomerI
 
 // ─── Design / Certificate helpers ──────────────────────────────────────
 
-/** Generate the next certificate reference number: BRE470-YYYY-NNNNN */
-export async function generateCertificateRef(): Promise<string> {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-
-  const year = new Date().getFullYear();
-  const prefix = `BRE470-${year}-`;
-
-  const latest = await db
-    .select({ certificateRef: designs.certificateRef })
-    .from(designs)
-    .where(sql`${designs.certificateRef} LIKE ${prefix + '%'}`)
-    .orderBy(desc(designs.id))
-    .limit(1);
-
-  let nextNum = 1;
-  if (latest.length > 0) {
-    const lastRef = latest[0].certificateRef;
-    const lastNum = parseInt(lastRef.replace(prefix, ""), 10);
-    if (!isNaN(lastNum)) nextNum = lastNum + 1;
-  }
-
-  return `${prefix}${String(nextNum).padStart(5, "0")}`;
+/** A stable reference for retries of the same checkout, without a read/increment race. */
+export function generateCertificateRef(userId: number, input: unknown): string {
+  const id = createHash("sha256").update(JSON.stringify([userId,input])).digest("hex").slice(0, 24).toUpperCase();
+  return "BRE470-" + new Date().getUTCFullYear() + "-" + id;
 }
 
 /** Create a new design record (pending payment) */
@@ -132,7 +113,7 @@ export async function createDesign(data: {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  const result = await db.insert(designs).values({
+  await db.insert(designs).values({
     userId: data.userId,
     certificateRef: data.certificateRef,
     amountPence: data.amountPence,
@@ -144,23 +125,28 @@ export async function createDesign(data: {
     calculationInputs: data.calculationInputs || null,
     calculationResult: data.calculationResult || null,
     certificateIssued: false,
-  });
-
-  return (result as any)[0].insertId;
+  }).onDuplicateKeyUpdate({set:{ certificateRef: sql`certificateRef` }});
+  const row = await getDesignByCertRef(data.certificateRef);
+  if (!row || row.userId !== data.userId || row.paymentStatus !== "pending") throw new Error("Order is no longer pending");
+  return row.id;
 }
 
-/** Mark a design as paid and issue the certificate */
-export async function markDesignPaid(stripeSessionId: string, paymentIntentId: string, customerEmail?: string): Promise<void> {
+export async function linkSession(id: number, sessionId: string) {
   const db = await getDb();
-  if (!db) return;
+  if (!db) throw new Error("Database not available");
+  await db.update(designs).set({stripeSessionId: sessionId}).where(and(eq(designs.id, id), isNull(designs.stripeSessionId)));
+  const row = await getDesignBySessionId(sessionId);
+  if (!row || row.id !== id || row.stripeSessionId !== sessionId) throw new Error("Could not link checkout");
+}
 
-  await db.update(designs).set({
-    paymentStatus: "completed",
-    stripePaymentIntentId: paymentIntentId,
-    certificateIssued: true,
-    certificateIssuedAt: new Date(),
-    ...(customerEmail ? { customerEmail } : {}),
-  }).where(eq(designs.stripeSessionId, stripeSessionId));
+/** A single row can move from pending to paid once, even under concurrent delivery. */
+export async function markDesignPaid(row: Design, intent: string, customerEmail: string, amountPence: number) {
+  const db = await getDb();
+  if (!db || !row.stripeSessionId) throw new Error("Order not available");
+  const [result] = await db.update(designs).set({
+    paymentStatus: "completed", stripePaymentIntentId: intent, customerEmail, amountPence,
+  }).where(and(eq(designs.id,row.id),eq(designs.stripeSessionId,row.stripeSessionId),eq(designs.paymentStatus,"pending")));
+  return result.affectedRows === 1;
 }
 
 /** Get a design by its Stripe checkout session ID */
@@ -390,15 +376,13 @@ export async function updateCpdStripeSession(cpdId: number, stripeSessionId: str
 }
 
 /** Mark a CPD request as paid via Stripe webhook */
-export async function markCpdPaid(stripeSessionId: string, paymentIntentId: string): Promise<void> {
+export async function markCpdPaid(stripeSessionId: string, paymentIntentId: string, amountPence: number) {
   const db = await getDb();
-  if (!db) return;
-
-  await db.update(cpdRequests).set({
-    paymentStatus: "completed",
-    stripePaymentIntentId: paymentIntentId,
-    status: "new", // keep status as new — admin still needs to action it
-  }).where(eq(cpdRequests.stripeSessionId, stripeSessionId));
+  if (!db) throw new Error("Database not available");
+  const [result] = await db.update(cpdRequests).set({
+    paymentStatus: "completed", stripePaymentIntentId: paymentIntentId, amountPence,
+  }).where(and(eq(cpdRequests.stripeSessionId, stripeSessionId), eq(cpdRequests.paymentStatus, "pending")));
+  return result.affectedRows === 1;
 }
 
 /** Get a CPD request by ID */

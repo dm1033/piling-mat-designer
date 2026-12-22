@@ -9,7 +9,8 @@ import type { TrpcContext } from "./_core/context";
 // Mock database functions
 vi.mock("./db", () => ({
   getDb: vi.fn().mockResolvedValue(null),
-  generateCertificateRef: vi.fn().mockResolvedValue("BRE470-2026-00001"),
+  generateCertificateRef: vi.fn().mockReturnValue("BRE470-2026-00001"),
+  linkSession: vi.fn(),
   createDesign: vi.fn().mockResolvedValue(1),
   getUserDesigns: vi.fn().mockResolvedValue([
     {
@@ -62,6 +63,8 @@ vi.mock("stripe", () => {
 
 // Set env for Stripe
 process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+process.env.STRIPE_MODE = "test";
+process.env.STRIPE_WEBHOOK_SECRET = "whsec_fixture";
 
 // Import after mocks
 const { appRouter } = await import("./routers");
@@ -168,6 +171,7 @@ describe("design.createCheckout (protected)", () => {
   it("creates a checkout session and returns URL", async () => {
     const caller = appRouter.createCaller(createAuthContext());
     const result = await caller.design.createCheckout({
+      requestId: crypto.randomUUID(),
       projectName: "Test Piling Project",
       siteLocation: "Cambridge",
       clientName: "Keller Group",
@@ -184,6 +188,7 @@ describe("design.createCheckout (protected)", () => {
     const caller = appRouter.createCaller(createAuthContext());
     await expect(
       caller.design.createCheckout({
+        requestId: crypto.randomUUID(),
         projectName: "",
         calculationInputs: {},
         calculationResult: {},
@@ -195,6 +200,7 @@ describe("design.createCheckout (protected)", () => {
     const caller = appRouter.createCaller(createPublicContext());
     await expect(
       caller.design.createCheckout({
+        requestId: crypto.randomUUID(),
         projectName: "Test",
         calculationInputs: {},
         calculationResult: {},

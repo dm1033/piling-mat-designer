@@ -13,9 +13,8 @@ export const CPD_PRODUCT = {
 
 export const PRODUCT = {
   id: "bre470_design",
-  name: "BRE470 Official Design Pack",
-  description:
-    "Official BRE470 working platform design pack, emailed to you as a PDF: design drawings (cross-section & plan), full interpretive calculations, working platform risk assessment, and check certificate signed by David Miller, Temporary Works Designer. Designing on the site is free — you pay only for the official deliverables.",
+  name: "BRE470 engineering review and design pack",
+  description: "Engineering review by David Miller. After review and acceptance, the PDF pack is delivered by email with drawings, calculations and a working platform risk assessment.",
   priceGBP: 29999, // £299.99 in pence
   currency: "gbp" as const,
 };
@@ -26,7 +25,7 @@ export const PRODUCT = {
 export const CERTIFICATE = {
   designer: "David Miller",
   title: "Temporary Works Designer",
-  company: "Temporary Works Consulting Ltd",
+  company: "Temporary Works Consulting & Design Ltd",
   email: "temporaryworksconsultingltd@outlook.com",
   phone: "07900 984900",
   standard: "BR 470 (BRE 2004)",

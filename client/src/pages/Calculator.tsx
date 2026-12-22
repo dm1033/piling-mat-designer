@@ -6,6 +6,7 @@
  * deliverable (£299.99) is the Official Design Pack, emailed as a PDF:
  * drawings, full calculations, risk assessment and signed check certificate.
  */
+import { REVIEW_NOTICE } from "@shared/review";
 import { useState, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -78,6 +79,8 @@ export default function Calculator() {
   // Promotional discount code
   const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
 
+  const [requestId] = useState(() => crypto.randomUUID());
+  const {data: product} = trpc.design.product.useQuery();
   // Stripe checkout mutation
   const createCheckout = trpc.design.createCheckout.useMutation({
     onSuccess: (data) => {
@@ -162,6 +165,7 @@ export default function Calculator() {
     if (!result) return;
 
     createCheckout.mutate({
+      requestId,
       projectName: projectName.trim(),
       siteLocation: siteLocation.trim() || undefined,
       clientName: clientName.trim() || undefined,
@@ -169,7 +173,7 @@ export default function Calculator() {
       calculationResult: result,
       promotionCodeId: appliedPromo?.promotionCodeId,
     });
-  }, [isAuthenticated, projectName, siteLocation, clientName, result, currentInputs, createCheckout, appliedPromo]);
+  }, [isAuthenticated, projectName, siteLocation, clientName, result, currentInputs, createCheckout, appliedPromo, requestId]);
 
   const handleReset = useCallback(() => {
     setResult(null);
@@ -207,7 +211,7 @@ export default function Calculator() {
         <div className="container py-2.5 flex items-center justify-center gap-2">
           <Sparkles className="w-4 h-4 text-primary" />
           <p className="text-sm font-medium text-primary text-center">
-            Design free — unlimited calculations. Pay only for the official PDF pack, emailed to you.
+            Preliminary calculation with reference to BR 470 (BRE 2004).
           </p>
         </div>
       </div>
@@ -455,12 +459,10 @@ export default function Calculator() {
               {/* Draft watermark notice */}
               <div className="rounded-lg border-2 border-dashed border-warning/60 bg-warning/10 px-4 py-3 text-center">
                 <p className="font-heading font-bold text-sm tracking-widest text-warning uppercase">
-                  Draft — Not for Construction
+                  PRELIMINARY — NOT FOR CONSTRUCTION
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  On-screen results are for review only. The official design record — PDF drawings,
-                  calculations, risk assessment and signed check certificate — is emailed to you when
-                  you purchase the Official Design Pack below.
+                  {REVIEW_NOTICE}
                 </p>
               </div>
 
@@ -567,11 +569,9 @@ export default function Calculator() {
                     <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
                       <FileCheck className="w-8 h-8 text-primary" />
                     </div>
-                    <h3 className="font-heading text-xl font-bold">Get the Official Design Pack</h3>
+                    <h3 className="font-heading text-xl font-bold">Request engineering review</h3>
                     <p className="text-muted-foreground mt-1 max-w-md mx-auto">
-                      Emailed to you as a PDF: design drawings (cross-section &amp; plan), full BRE470
-                      calculations, working platform risk assessment, and check certificate signed by
-                      David Miller — Temporary Works Designer.
+                      {REVIEW_NOTICE}
                     </p>
                     <div className="mt-3 space-y-1">
                       {appliedPromo?.discountedDesignPrice != null ? (
@@ -631,14 +631,14 @@ export default function Calculator() {
                         appliedPromo={appliedPromo}
                         onApply={setAppliedPromo}
                         onRemove={() => setAppliedPromo(null)}
-                        disabled={createCheckout.isPending}
+                        disabled={!product?.available || createCheckout.isPending}
                       />
                     </div>
 
                     <Button
                       size="lg"
                       onClick={handlePurchase}
-                      disabled={createCheckout.isPending}
+                      disabled={!product?.available || createCheckout.isPending}
                       className="w-full h-14 text-lg font-heading font-bold gap-2"
                     >
                       {createCheckout.isPending ? (
@@ -649,12 +649,12 @@ export default function Calculator() {
                       ) : appliedPromo?.discountedDesignPrice != null ? (
                         <>
                           <ShoppingCart className="w-5 h-5" />
-                          Buy Design Pack — £{(appliedPromo.discountedDesignPrice / 100).toFixed(2)}
+                          Submit for engineering review — £{(appliedPromo.discountedDesignPrice / 100).toFixed(2)}
                         </>
                       ) : (
                         <>
                           <ShoppingCart className="w-5 h-5" />
-                          Buy Design Pack — £299.99
+                          Submit for engineering review — £299.99
                         </>
                       )}
                     </Button>
@@ -667,8 +667,7 @@ export default function Calculator() {
 
                     <div className="text-center">
                       <p className="text-xs text-muted-foreground">
-                        Secure payment via Stripe (card, Apple/Google Pay or PayPal). Your PDF pack is
-                        emailed to your checkout address; you can also view and download it from My Designs.
+                        {product?.available ? "Checkout via Stripe." : "Online payment is currently unavailable."}
                       </p>
                     </div>
                   </div>

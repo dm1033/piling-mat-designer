@@ -1,9 +1,4 @@
-/**
- * Home Page — BRE470 Piling Mat Designer
- * Free unlimited design tool; £299.99 buys the Official Design Pack —
- * PDF drawings, calculations, risk assessment and check certificate,
- * emailed to the buyer. Signed by David Miller, Temporary Works Designer.
- */
+import { REVIEW_NOTICE } from "@shared/review";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "wouter";
@@ -93,16 +88,14 @@ export default function Home() {
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 bg-primary/20 border border-primary/30 rounded-full px-4 py-1.5 mb-6">
               <Shield className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-primary">BR 470 Compliant</span>
+              <span className="text-sm font-medium text-primary">With reference to BR 470 (BRE 2004)</span>
             </div>
             <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight">
               Design Your Piling Mat
-              <span className="text-primary block mt-1">Free. Certify for £299.99</span>
+              <span className="text-primary block mt-1">Free preliminary calculation</span>
             </h1>
             <p className="text-lg sm:text-xl text-gray-300 mt-4 max-w-xl leading-relaxed">
-              Run unlimited BRE470 working platform designs free of charge. When you're ready, the
-              Official Design Pack — PDF drawings, full calculations, risk assessment and check
-              certificate signed by David Miller, Temporary Works Designer — is emailed straight to your inbox.
+              {REVIEW_NOTICE}
             </p>
             <p className="text-3xl sm:text-4xl font-heading font-bold text-white mt-6">
               £299.99 <span className="text-lg text-gray-400 font-normal">per official design pack — designing is free</span>
@@ -125,43 +118,13 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Cost Savings Banner */}
-      <section className="bg-primary text-primary-foreground py-4">
-        <div className="container">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
-            <div className="flex items-center justify-center gap-3">
-              <PoundSterling className="w-6 h-6" />
-              <div>
-                <div className="text-2xl font-heading font-bold">Save 50-70%</div>
-                <div className="text-sm opacity-90">vs traditional consultancy fees</div>
-              </div>
-            </div>
-            <div className="flex items-center justify-center gap-3">
-              <Clock className="w-6 h-6" />
-              <div>
-                <div className="text-2xl font-heading font-bold">2 Minutes</div>
-                <div className="text-sm opacity-90">from input to certificate</div>
-              </div>
-            </div>
-            <div className="flex items-center justify-center gap-3">
-              <Award className="w-6 h-6" />
-              <div>
-                <div className="text-2xl font-heading font-bold">Certified</div>
-                <div className="text-sm opacity-90">Signed by David Miller TWD</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* What You Get */}
       <section className="py-16 bg-background">
         <div className="container">
           <div className="text-center mb-12">
             <h2 className="font-heading text-3xl sm:text-4xl font-bold">What You Get for £299.99</h2>
             <p className="text-muted-foreground mt-3 max-w-2xl mx-auto text-lg">
-              Design free on the site as many times as you like. Pay only when you need the official
-              deliverables — a traditional consultancy design costs £500–£1,000 and takes weeks.
+              {REVIEW_NOTICE}
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -173,7 +136,7 @@ export default function Home() {
             <FeatureCard
               icon={<CheckCircle2 className="w-7 h-7" />}
               title="Check Certificate"
-              description="Professional design certificate with unique reference number, signed by David Miller — Temporary Works Designer."
+              description="Only issued packs contain a check certificate with a named reviewer, reference and revision."
             />
             <FeatureCard
               icon={<Calculator className="w-7 h-7" />}
@@ -182,8 +145,8 @@ export default function Home() {
             />
             <FeatureCard
               icon={<Shield className="w-7 h-7" />}
-              title="BR 470 Compliant"
-              description="Cohesive and granular subgrade calculations with optional geosynthetic reinforcement — fully aligned with BRE guidance."
+              title="With reference to BR 470 (BRE 2004)"
+              description="Cohesive and granular subgrade calculations with optional geosynthetic reinforcement."
             />
             <FeatureCard
               icon={<Zap className="w-7 h-7" />}
@@ -193,7 +156,7 @@ export default function Home() {
             <FeatureCard
               icon={<Award className="w-7 h-7" />}
               title="Risk Assessment + Emailed PDF"
-              description="A site-specific working platform risk assessment, delivered with the drawings and calculations as a professional PDF pack, straight to your inbox."
+              description="A site-specific working platform risk assessment, delivered with the drawings and calculations as a professional PDF pack, following engineering review."
             />
           </div>
         </div>
@@ -204,12 +167,12 @@ export default function Home() {
         <div className="container">
           <div className="text-center mb-12">
             <h2 className="font-heading text-3xl sm:text-4xl font-bold">How It Works</h2>
-            <p className="text-muted-foreground mt-3 text-lg">Three simple steps to your certified design</p>
+            <p className="text-muted-foreground mt-3 text-lg">From preliminary calculation to review</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
             <StepCard number={1} title="Design Free" description="Select your piling rig, enter ground conditions and platform material properties. Run as many calculations as you like — no charge, no login needed." />
             <StepCard number={2} title="Review On Screen" description="See the platform thickness, cross-section and plan drawings, calculation breakdown and risk assessment preview instantly — marked as draft." />
-            <StepCard number={3} title="Get the Official Pack" description="Pay £299.99 and the official PDF pack — drawings, calculations, risk assessment and signed check certificate — is emailed to you." />
+            <StepCard number={3} title="Request engineering review" description={REVIEW_NOTICE} />
           </div>
         </div>
       </section>
@@ -221,16 +184,16 @@ export default function Home() {
             <div>
               <h2 className="font-heading text-3xl font-bold mb-4">Professional Design Output</h2>
               <p className="text-muted-foreground text-lg mb-6">
-                Each certificate includes a detailed cross-section diagram, full calculation audit trail, and clear pass/fail assessment — everything a Temporary Works Coordinator needs to approve the design.
+                An issued pack includes the calculations, drawings and risk assessment. It requires competent review under the project temporary works procedure.
               </p>
               <ul className="space-y-3">
                 {[
-                  "Unique certificate reference (BRE470-YYYY-NNNNN)",
+                  "Unique design reference",
                   "Project name, site location, and client details",
                   "Full BRE470 Appendix A calculation steps",
                   "Design thickness with 25mm rounding",
                   "Cross-section diagram with dimensions",
-                  "Signed by David Miller, Temporary Works Designer",
+                  "Named reviewer, review date and revision",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 shrink-0" />
@@ -257,7 +220,7 @@ export default function Home() {
                 </div>
                 <h3 className="font-heading text-2xl font-bold">BRE470 Official Design Pack</h3>
                 <p className="text-muted-foreground mt-2">
-                  Emailed to you as a PDF — drawings, calculations, risk assessment and signed check certificate
+                  {REVIEW_NOTICE}
                 </p>
                 <div className="mt-6">
                   <span className="font-heading text-5xl font-bold text-primary">£299.99</span>
@@ -271,7 +234,7 @@ export default function Home() {
                     "Design drawings — cross-section & plan",
                     "Full BRE470 Appendix A calculations",
                     "Working platform risk assessment",
-                    "Check certificate signed by David Miller TWD",
+                    "Check certificate after engineering review",
                     "Unique reference number",
                     "Cohesive & granular subgrades",
                     "23 pre-loaded piling rigs",
@@ -351,7 +314,7 @@ export default function Home() {
             </div>
             <h2 className="font-heading text-3xl font-bold mb-3">Know Someone Who Needs This?</h2>
             <p className="text-muted-foreground text-lg mb-8 max-w-xl mx-auto">
-              Share the BRE470 Piling Mat Designer with colleagues, contractors, and TWCs. Every piling project needs a compliant working platform design.
+              Share the BRE470 Piling Mat Designer with colleagues, contractors, and TWCs. The free calculation is preliminary.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button
@@ -359,7 +322,6 @@ export default function Home() {
                 className="h-12 px-6 gap-2"
                 onClick={() => {
                   const url = "https://www.bre470pilingmatdesign.com";
-                  const text = "BRE470 Piling Mat Designer — Professional working platform design certificates for £299.99. Full BRE470 calculations and signed check certificate. Try free:";
                   window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, "_blank");
                 }}
               >
@@ -373,7 +335,7 @@ export default function Home() {
                 onClick={() => {
                   const subject = encodeURIComponent("BRE470 Piling Mat Designer — Professional Working Platform Designs");
                   const body = encodeURIComponent(
-                    "Hi,\n\nI wanted to share this BRE470 working platform design tool with you. It produces fully compliant design certificates with signed check certificates for £299.99 per design — much faster and cheaper than commissioning a bespoke consultancy design.\n\nYou can try a free calculation here: https://www.bre470pilingmatdesign.com\n\nIt covers all major piling rigs (Liebherr, Bauer, Soilmec, etc.) and supports both cohesive and granular subgrades.\n\nBest regards"
+                    "Try the free preliminary calculator. Engineering review is available for £299.99. https://www.bre470pilingmatdesign.com/"
                   );
                   window.open(`mailto:?subject=${subject}&body=${body}`);
                 }}

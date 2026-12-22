@@ -142,33 +142,7 @@ describe("Risk assessment generator", () => {
 });
 
 describe("Design pack PDF generation", () => {
-  it("generates a valid multi-page PDF for a paid design", async () => {
-    const pdf = await generateDesignPackPdf(makeDesign());
-    expect(pdf.length).toBeGreaterThan(10_000);
-    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    // Cover + certificate + calcs + 2 drawings + RA + notes ≥ 7 pages
-    const pageCount = (pdf.toString("latin1").match(/\/Type \/Page[^s]/g) || []).length;
-    expect(pageCount).toBeGreaterThanOrEqual(7);
-  });
-
-  it("generates a PDF even for a granular design without reinforcement", async () => {
-    const design = makeDesign({
-      calculationInputs: {
-        subgradeType: "granular",
-        phiSubgrade: 35,
-        gammaSubgrade: 20,
-        phiPlatform: 40,
-        gammaPlatform: 20,
-        W: 0.8,
-        L1: 4.0,
-        L2: 3.5,
-        q1k: 150,
-        q2k: 200,
-        waterTableNear: true,
-        useReinforcement: false,
-      } as any,
-    });
-    const pdf = await generateDesignPackPdf(design);
-    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  it.each(["pending","completed"])("blocks %s designs including legacy issue flags", async paymentStatus => {
+    await expect(generateDesignPackPdf(makeDesign({ paymentStatus }))).rejects.toThrow("Issuance disabled");
   });
 });

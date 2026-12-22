@@ -1,0 +1,15 @@
+**
+!package.json
+!pnpm-lock.yaml
+!patches/**
+!tsconfig*.json
+!vite.config.ts
+!client/**
+!server/**
+!shared/**
+!drizzle/**
+!drizzle.config.ts
+**/.env*
+**/*.pem
+**/node_modules
+client/public/__manus__
