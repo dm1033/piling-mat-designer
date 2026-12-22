@@ -1,207 +1,117 @@
-import { trpc } from "@/lib/trpc";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { useState, useMemo } from "react";
-import { Search, FileText, Eye } from "lucide-react";
+import { useState } from "react";
 import { Link } from "wouter";
+import { ArrowRight, Inbox } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { statusLabel } from "@shared/review";
 
 export default function AdminDesigns() {
-  const { data: designs, isLoading } = trpc.admin.designs.useQuery();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "completed" | "pending">("all");
-
-  const filtered = useMemo(() => {
-    if (!designs) return [];
-    let list = designs;
-
-    if (statusFilter !== "all") {
-      list = list.filter((d) => d.paymentStatus === statusFilter);
-    }
-
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        (d) =>
-          d.certificateRef?.toLowerCase().includes(q) ||
-          d.projectName?.toLowerCase().includes(q) ||
-          d.clientName?.toLowerCase().includes(q) ||
-          d.siteLocation?.toLowerCase().includes(q) ||
-          d.userName?.toLowerCase().includes(q) ||
-          d.userEmail?.toLowerCase().includes(q)
-      );
-    }
-
-    return list;
-  }, [designs, search, statusFilter]);
-
-  const formatDate = (d: Date | string | null) => {
-    if (!d) return "—";
-    return new Date(d).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const formatPrice = (pence: number) => `£${(pence / 100).toFixed(2)}`;
-
+  const {
+    data: orders,
+    isLoading,
+    isError,
+  } = trpc.admin.designs.useQuery(undefined, { refetchInterval: 60000 });
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("active");
+  if (isLoading) return <p role="status">Loading review queue…</p>;
+  if (isError || !orders)
+    return <p role="alert">Couldn’t load the review queue. Please refresh.</p>;
+  const visible = orders.filter(row => {
+    if (
+      filter === "active" &&
+      ["DRAFT", "REJECTED_REFUNDED", "ISSUED"].includes(row.reviewState) &&
+      !row.deliveryPending
+    )
+      return false;
+    if (filter === "query" && row.reviewState !== "QUERIED") return false;
+    if (filter === "mail" && !row.deliveryPending) return false;
+    if (
+      filter === "closed" &&
+      !["REJECTED_REFUNDED", "ISSUED"].includes(row.reviewState)
+    )
+      return false;
+    return [
+      row.certificateRef,
+      row.projectName,
+      row.customerEmail,
+      row.siteLocation,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
+  });
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight">Design Certificates</h1>
-        <p className="text-muted-foreground mt-1">
-          All purchased BRE470 design certificates and their status
-        </p>
+    <section className="max-w-6xl mx-auto space-y-5">
+      <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+        <Inbox size={18} aria-hidden /> Engineering review
       </div>
-
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <CardTitle className="text-lg font-heading flex items-center gap-2">
-                <FileText className="w-5 h-5" />
-                {isLoading
-                  ? "Loading..."
-                  : `${filtered.length} design${filtered.length !== 1 ? "s" : ""}`}
-              </CardTitle>
-              <div className="relative max-w-xs w-full">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search ref, project, client, user..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9"
-                />
+      <h1 className="text-3xl font-bold text-[#0B192C]">Review queue</h1>
+      <div className="flex flex-wrap gap-3">
+        <input
+          type="search"
+          aria-label="Search reviews"
+          placeholder="Project, reference or email"
+          className="flex-1 min-w-48 bg-white border border-slate-400 rounded p-3"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+        />
+        <select
+          aria-label="Filter reviews"
+          className="bg-white border border-slate-400 rounded px-3 min-h-12"
+          value={filter}
+          onChange={e => setFilter(e.target.value)}
+        >
+          <option value="active">Needs attention</option>
+          <option value="query">Awaiting reply</option>
+          <option value="mail">Mail outstanding</option>
+          <option value="closed">Closed reviews</option>
+          <option value="all">All submissions</option>
+        </select>
+      </div>
+      <p role="status" className="text-sm text-slate-600">
+        {visible.length} of {orders.length} submissions
+      </p>
+      <ul className="divide-y bg-white border rounded-lg">
+        {visible.map(row => (
+          <li key={row.id}>
+            <Link
+              href={"/designs/" + row.id}
+              className="block p-5 hover:bg-slate-50"
+            >
+              <div className="flex justify-between items-center gap-4 flex-wrap">
+                <div className="min-w-0 break-words">
+                  <strong className="text-lg">
+                    {row.sandbox && row.snapshotHash ? "Test · " : ""}
+                    {row.projectName || "Untitled submission"}
+                  </strong>
+                  <p className="font-mono text-xs break-all my-1">
+                    {row.certificateRef}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    {row.siteLocation} ·{" "}
+                    {new Date(row.createdAt).toLocaleDateString("en-GB")}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="text-sm">
+                    <p className="font-bold">
+                      {row.snapshotHash
+                        ? statusLabel(row.reviewState, row.paymentStatus)
+                        : "Legacy · reconcile manually"}
+                    </p>
+                    {Boolean(row.deliveryPending) && (
+                      <p className="text-amber-900">Mail outstanding</p>
+                    )}
+                  </div>
+                  <ArrowRight size={18} aria-hidden />
+                </div>
               </div>
-            </div>
-            <div className="flex gap-2">
-              {(["all", "completed", "pending"] as const).map((s) => (
-                <Button
-                  key={s}
-                  variant={statusFilter === s ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setStatusFilter(s)}
-                  className="capitalize"
-                >
-                  {s === "all" ? "All" : s}
-                </Button>
-              ))}
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="p-6 space-y-3">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground">
-              {search || statusFilter !== "all"
-                ? "No designs match your filters."
-                : "No designs created yet."}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Certificate Ref</TableHead>
-                    <TableHead>Project</TableHead>
-                    <TableHead>Client</TableHead>
-                    <TableHead>User</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Certificate</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead className="w-12"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((design) => (
-                    <TableRow key={design.id}>
-                      <TableCell className="font-mono text-xs font-medium">
-                        {design.certificateRef}
-                      </TableCell>
-                      <TableCell className="max-w-[200px] truncate">
-                        {design.projectName || "—"}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {design.clientName || "—"}
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <div className="font-medium">{design.userName || "—"}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {design.userEmail || "—"}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {formatPrice(design.amountPence)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            design.paymentStatus === "completed"
-                              ? "default"
-                              : "secondary"
-                          }
-                          className={
-                            design.paymentStatus === "completed"
-                              ? "bg-green-100 text-green-800 hover:bg-green-100"
-                              : "bg-amber-100 text-amber-800 hover:bg-amber-100"
-                          }
-                        >
-                          {design.paymentStatus}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {design.certificateIssued ? (
-                          <Badge
-                            variant="default"
-                            className="bg-blue-100 text-blue-800 hover:bg-blue-100"
-                          >
-                            Issued
-                          </Badge>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatDate(design.createdAt)}
-                      </TableCell>
-                      <TableCell>
-                        {design.paymentStatus === "completed" && (
-                          <Link href={`/admin/designs/${design.id}`}>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                          </Link>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+            </Link>
+          </li>
+        ))}
+        {!visible.length && (
+          <li className="p-8 text-center">No matching submissions</li>
+        )}
+      </ul>
+    </section>
   );
 }

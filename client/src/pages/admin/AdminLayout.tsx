@@ -31,7 +31,7 @@ import { Button } from "@/components/ui/button";
 const adminMenuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/" },
   { icon: Users, label: "Users", path: "/users" },
-  { icon: FileText, label: "Designs", path: "/designs" },
+  { icon: FileText, label: "Review queue", path: "/designs" },
   { icon: GraduationCap, label: "CPD Requests", path: "/cpd-requests" },
 ];
 

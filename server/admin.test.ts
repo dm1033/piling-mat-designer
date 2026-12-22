@@ -1,3 +1,4 @@
+process.env.OWNER_OPEN_ID = "admin-open-id";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { TrpcContext } from "./_core/context";
 
@@ -103,9 +104,19 @@ vi.mock("./db", () => ({
         certificateIssued: true,
         certificateIssuedAt: new Date("2026-03-01"),
         createdAt: new Date("2026-03-01"),
-        calculationInputs: { subgradeType: "cohesive", cu: 40, phiP: 40, gammaP: 20 },
+        calculationInputs: {
+          subgradeType: "cohesive",
+          cu: 40,
+          phiP: 40,
+          gammaP: 20,
+        },
         calculationResult: { designThicknessMm: 600, status: "pass" },
-        user: { id: 2, name: "John Smith", email: "john@example.com", role: "user" },
+        user: {
+          id: 2,
+          name: "John Smith",
+          email: "john@example.com",
+          role: "user",
+        },
       };
     }
     return null;
@@ -122,7 +133,16 @@ vi.mock("./db", () => ({
 // Mock Stripe
 vi.mock("stripe", () => ({
   default: vi.fn().mockImplementation(() => ({
-    checkout: { sessions: { create: vi.fn().mockResolvedValue({ id: "cs_test", url: "https://checkout.stripe.com/test" }) } },
+    checkout: {
+      sessions: {
+        create: vi
+          .fn()
+          .mockResolvedValue({
+            id: "cs_test",
+            url: "https://checkout.stripe.com/test",
+          }),
+      },
+    },
   })),
 }));
 
@@ -276,7 +296,9 @@ describe("admin.designDetail", () => {
 
   it("throws error for non-existent design", async () => {
     const caller = appRouter.createCaller(createAdminContext());
-    await expect(caller.admin.designDetail({ designId: 999 })).rejects.toThrow("Design not found");
+    await expect(caller.admin.designDetail({ designId: 999 })).rejects.toThrow(
+      "Design not found"
+    );
   });
 
   it("rejects non-admin users", async () => {

@@ -58,7 +58,7 @@ export default function Blog() {
               BRE470 Knowledge Base
             </h1>
             <p className="text-muted-foreground text-lg mt-3 leading-relaxed">
-              Expert articles on working platform design, BRE470 methodology, piling rig selection,
+              Expert articles on working platform design, BR 470 (BRE 2004), piling rig selection,
               and temporary works best practice — written by David Miller, Temporary Works Designer.
             </p>
           </div>
@@ -125,8 +125,7 @@ export default function Blog() {
             Ready to Design Your Working Platform?
           </h2>
           <p className="text-primary-foreground/80 text-lg mb-6 max-w-2xl mx-auto">
-            Get a professional BRE470 design certificate for £299.99 — full calculations,
-            cross-section diagram, and check certificate signed by David Miller.
+            Try the preliminary calculation free. Submit for engineering review for £299.99. A pack can only be issued after a named review.
           </p>
           <Link href="/calculator">
             <Button

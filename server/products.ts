@@ -1,12 +1,13 @@
 /**
  * BRE470 Piling Mat Designer — Product Configuration
- * Per-design payment model: £299.99 per design certificate
+ * Per-design payment model: £299.99 for a design review
  */
 
 export const CPD_PRODUCT = {
   id: "bre470_cpd",
   name: "BRE470 CPD Presentation — 1 Hour Structured CPD",
-  description: "1-hour CPD presentation on BRE470 working platform design. Covers methodology, compliance under CDM 2015 & BS 5975:2024, common failure modes, and live design tool demonstration. Certificate of attendance included.",
+  description:
+    "1-hour CPD presentation on working platform design with reference to BR 470 (BRE 2004). Covers methodology, compliance under CDM 2015 & BS 5975:2024, common failure modes, and live design tool demonstration. Certificate of attendance included.",
   priceGBP: 1999, // £19.99 in pence
   currency: "gbp" as const,
 };
@@ -14,7 +15,8 @@ export const CPD_PRODUCT = {
 export const PRODUCT = {
   id: "bre470_design",
   name: "BRE470 engineering review and design pack",
-  description: "Engineering review by David Miller. After review and acceptance, the PDF pack is delivered by email with drawings, calculations and a working platform risk assessment.",
+  description:
+    "Engineering review by David Miller. After review and acceptance, the PDF pack is delivered by email with drawings, calculations and a working platform risk assessment.",
   priceGBP: 29999, // £299.99 in pence
   currency: "gbp" as const,
 };
@@ -29,7 +31,8 @@ export const CERTIFICATE = {
   email: "temporaryworksconsultingltd@outlook.com",
   phone: "07900 984900",
   standard: "BR 470 (BRE 2004)",
-  standardTitle: "Working Platforms for Tracked Plant — Good Practice Guide to the Design, Installation, Maintenance and Repair of Ground-supported Working Platforms",
+  standardTitle:
+    "Working Platforms for Tracked Plant — Good Practice Guide to the Design, Installation, Maintenance and Repair of Ground-supported Working Platforms",
 };
 
 /** Helper: format price for display */

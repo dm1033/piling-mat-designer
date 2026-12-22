@@ -26,6 +26,9 @@ export default function PaymentSuccess() {
         </p>
       )}
       <p>{REVIEW_NOTICE}</p>
+      <Link className="inline-block underline p-3" href="/status">
+        Check review status
+      </Link>
       <Link className="inline-block underline p-3" href="/my-designs">
         My designs
       </Link>

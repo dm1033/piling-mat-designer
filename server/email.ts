@@ -1,100 +1,168 @@
-/**
- * Email delivery for the Official Design Pack.
- *
- * Sends the paid PDF pack to the customer via SMTP (nodemailer). Configure with:
- *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS  — SMTP credentials
- *   EMAIL_FROM       — from address (defaults to SMTP_USER)
- *   EMAIL_BCC        — optional copy address for record-keeping (e.g. the office inbox)
- *
- * If SMTP is not configured, sending is skipped and callers fall back to
- * notifying the owner for manual fulfilment — a payment must never be lost
- * because email is down.
- */
 import nodemailer from "nodemailer";
-import type { Design } from "../drizzle/schema";
-import { CERTIFICATE, formatPrice, PRODUCT } from "./products";
+import { z } from "zod";
+import {
+  GROUND_NOTICE,
+  PLATFORM_NOTICE,
+  PROCEDURE_NOTICE,
+  REVIEW_NOTICE,
+} from "@shared/review";
+import type { Design, MailKind } from "../drizzle/schema";
+import { publicOrigin } from "./_core/origin";
+import { CERTIFICATE, formatPrice } from "./products";
+import { packForDelivery } from "./review/archive";
+import { assertIssued } from "./review/integrity";
 
-export function isEmailConfigured(): boolean {
-  return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+export function isEmailConfigured() {
+  return !!(
+    process.env.SMTP_HOST &&
+    process.env.SMTP_USER &&
+    process.env.SMTP_PASS &&
+    (process.env.EMAIL_FROM || process.env.SMTP_USER) &&
+    process.env.OWNER_EMAIL
+  );
 }
 
-function getTransport() {
-  const port = parseInt(process.env.SMTP_PORT || "587", 10);
+export function messageFor(row: Design, kind: MailKind, note?: string | null) {
+  const status = publicOrigin() + "/status";
+  const admin = publicOrigin() + "/admin/designs/" + row.id;
+  const subject = {
+    received: "Submission received, under review",
+    owner: "New paid engineering review",
+    question: "Information needed for your review",
+    reply: "Customer replied to your question",
+    issued: "Your issued working platform design pack",
+    refunded: "Review closed and payment refunded",
+  }[kind];
+  const details = {
+    received:
+      "We received your inputs and payment of " +
+      formatPrice(row.amountPence) +
+      ". Your submission is under review. No pack has been issued.\n\n" +
+      REVIEW_NOTICE,
+    owner:
+      "A payment of " +
+      formatPrice(row.amountPence) +
+      " has been confirmed. Open the review queue to check this submission.",
+    question:
+      "Your reviewer needs more information before continuing.\n\n" +
+      note +
+      "\n\nUse the status page to reply.",
+    reply:
+      "The customer has supplied additional information. Read their reply in the review queue.",
+    issued:
+      "Your engineer-reviewed PDF is attached. Keep this revision with the project temporary works register.\n\nRevision " +
+      row.revision +
+      " · Reviewer " +
+      row.reviewerName,
+    refunded:
+      "We could not issue a pack for this submission.\n\nReason for rejection\n" +
+      note +
+      "\n\nStripe has confirmed a refund of " +
+      formatPrice(row.amountPence) +
+      " to the original payment method. Your bank may take time to display it.",
+  }[kind];
+  if (kind === "issued") assertIssued(row);
+  const owner = kind === "owner" || kind === "reply";
+  const test = row.sandbox ? "[TEST] " : "";
+  return {
+    to: z
+      .string()
+      .email()
+      .parse(owner ? process.env.OWNER_EMAIL : row.customerEmail),
+    subject: test + subject + " — " + row.certificateRef,
+    text: [
+      test + subject,
+      "Reference " + row.certificateRef,
+      details,
+      owner
+        ? admin
+        : "Check your submission with this reference and your checkout email at " +
+          status,
+      GROUND_NOTICE,
+      PROCEDURE_NOTICE,
+      PLATFORM_NOTICE,
+      CERTIFICATE.company,
+      CERTIFICATE.email,
+    ].join("\n\n"),
+  };
+}
+
+export async function sendReviewEmail(
+  row: Design,
+  kind: MailKind,
+  version: number,
+  note?: string | null
+) {
+  if (!isEmailConfigured()) throw new Error("Email unavailable");
+  const message = messageFor(row, kind, note);
+  const transport = smtpTransport();
+  const attachments =
+    kind === "issued"
+      ? [
+          {
+            filename: row.certificateRef + "-" + row.revision + ".pdf",
+            content: await packForDelivery(row),
+            contentType: "application/pdf",
+          },
+        ]
+      : [];
+  const info = await transport.sendMail({
+    ...message,
+    attachments,
+    from: {
+      name: CERTIFICATE.company,
+      address: process.env.EMAIL_FROM || process.env.SMTP_USER!,
+    },
+    bcc: (kind === "issued" && process.env.EMAIL_BCC) || undefined,
+    replyTo: CERTIFICATE.email,
+    messageId:
+      "<" +
+      row.certificateRef +
+      "." +
+      version +
+      "." +
+      kind +
+      "@" +
+      new URL(publicOrigin()).hostname +
+      ">",
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  });
+  if (
+    !info.accepted.some(
+      address => String(address).toLowerCase() === message.to.toLowerCase()
+    )
+  )
+    throw new Error("Recipient not accepted");
+}
+
+function smtpTransport() {
+  const port = Number(process.env.SMTP_PORT || 587);
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port,
     secure: port === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
+    requireTLS: true,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    connectionTimeout: 5000,
+    greetingTimeout: 5000,
+    socketTimeout: 10000,
   });
 }
 
-export interface SendPackResult {
-  sent: boolean;
-  error?: string;
-}
-
-/**
- * Email the official design pack PDF to the customer.
- * Returns { sent: false } (never throws) when SMTP is unconfigured or fails.
- */
-export async function sendDesignPackEmail(
-  to: string,
-  design: Design,
-  pdf: Buffer
-): Promise<SendPackResult> {
-  if (!to) return { sent: false, error: "No customer email address" };
-  if (!isEmailConfigured()) return { sent: false, error: "SMTP not configured" };
-
-  const from = process.env.EMAIL_FROM || process.env.SMTP_USER!;
-  const bcc = process.env.EMAIL_BCC || undefined;
-  const filename = `${design.certificateRef}-Design-Pack.pdf`;
-
-  const text = [
-    `Thank you for your purchase of the ${PRODUCT.name} (${formatPrice(design.amountPence)}).`,
-    ``,
-    `Your official design pack is attached as a PDF. It contains:`,
-    `  • Working platform design certificate (signed check certificate)`,
-    `  • Full calculation audit trail to BR 470 (BRE 2004)`,
-    `  • Drawings — platform cross-section and plan`,
-    `  • Working platform risk assessment`,
-    `  • Notes, limitations and inspection requirements`,
-    ``,
-    `Certificate reference: ${design.certificateRef}`,
-    `Project: ${design.projectName || "—"}`,
-    design.siteLocation ? `Site: ${design.siteLocation}` : ``,
-    ``,
-    `This emailed PDF is the official design record. Please pass it to your Temporary Works`,
-    `Coordinator and keep it with the site temporary works register. A Working Platform`,
-    `Certificate (FPS format) must be signed before plant is accepted onto the platform.`,
-    ``,
-    `You can also view your certificate online at any time from the My Designs page.`,
-    ``,
-    `Any questions, reply to this email or call ${CERTIFICATE.phone}.`,
-    ``,
-    `${CERTIFICATE.designer}`,
-    `${CERTIFICATE.title}`,
-    `${CERTIFICATE.company}`,
-    `${CERTIFICATE.email} | ${CERTIFICATE.phone}`,
-  ]
-    .filter(line => line !== undefined)
-    .join("\n");
-
-  try {
-    await getTransport().sendMail({
-      from: { name: "BRE470 Piling Mat Designer", address: from },
-      to,
-      bcc,
-      replyTo: CERTIFICATE.email,
-      subject: `Your BRE470 Official Design Pack — ${design.certificateRef}`,
-      text,
-      attachments: [{ filename, content: pdf, contentType: "application/pdf" }],
-    });
-    return { sent: true };
-  } catch (err: any) {
-    console.error("[Email] Failed to send design pack:", err?.message || err);
-    return { sent: false, error: err?.message || String(err) };
-  }
+export async function notifyByEmail(title: string, content: string) {
+  if (!isEmailConfigured()) return false;
+  const to = z.string().email().parse(process.env.OWNER_EMAIL);
+  const info = await smtpTransport().sendMail({
+    to,
+    subject: title,
+    text: content,
+    from: {
+      name: CERTIFICATE.company,
+      address: process.env.EMAIL_FROM || process.env.SMTP_USER!,
+    },
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  });
+  return !!info.accepted.length;
 }

@@ -1,7 +1,7 @@
 {
   "name": "BRE470 Piling Mat Designer",
   "short_name": "BRE470",
-  "description": "Design & check your own piling mat bases in accordance with BR 470 (BRE 2004). One-off cost, share with all construction companies on your project.",
+  "description": "Preliminary piling mat thickness with reference to BR 470 (BRE 2004). Submit for engineering review before a pack can be issued.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1a1a1a",

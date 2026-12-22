@@ -42,6 +42,11 @@ export function createApp() {
     next();
   });
   registerStripeWebhook(app); // raw bytes, before JSON parsing
+  app.use("/api", (req, res, next) => {
+    if (req.method === "POST" && req.get("sec-fetch-site") === "cross-site")
+      return res.sendStatus(403);
+    next();
+  });
   app.use(express.json({ limit: "256kb" }));
   registerOAuthRoutes(app);
   app.use(
@@ -57,6 +62,7 @@ export function createApp() {
 const pages = new Set([
   "/",
   "/calculator",
+  "/status",
   "/reference",
   "/payment-success",
   "/account",

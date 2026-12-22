@@ -1,4 +1,17 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json } from "drizzle-orm/mysql-core";
+import { reviewStates } from "../shared/review";
+import {
+  int,
+  mysqlEnum,
+  mysqlTable,
+  text,
+  timestamp,
+  varchar,
+  boolean,
+  json,
+  customType,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -20,8 +33,7 @@ export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
 /**
- * Design purchases — each row is a paid BRE470 design with certificate
- * £299.99 per design, includes full calculation data and signed certificate
+ * A submission remains preliminary until an explicit, named review and issue.
  */
 export const designs = mysqlTable("designs", {
   id: int("id").autoincrement().primaryKey(),
@@ -33,7 +45,9 @@ export const designs = mysqlTable("designs", {
   stripeSessionId: varchar("stripeSessionId", { length: 128 }),
   amountPence: int("amountPence").notNull(),
   currency: varchar("currency", { length: 8 }).default("gbp").notNull(),
-  paymentStatus: varchar("paymentStatus", { length: 32 }).default("pending").notNull(),
+  paymentStatus: varchar("paymentStatus", { length: 32 })
+    .default("pending")
+    .notNull(),
   /** Project / site details entered by the user */
   projectName: varchar("projectName", { length: 256 }),
   siteLocation: varchar("siteLocation", { length: 256 }),
@@ -41,12 +55,35 @@ export const designs = mysqlTable("designs", {
   /** Full calculation inputs and results stored as JSON */
   calculationInputs: json("calculationInputs"),
   calculationResult: json("calculationResult"),
-  /** Certificate status */
+  reviewState: mysqlEnum("reviewState", reviewStates)
+    .default("DRAFT")
+    .notNull(),
+  reviewVersion: int("reviewVersion").notNull().default(0),
+  rigSource: text("rigSource"),
+  loadSource: text("loadSource"),
+  snapshotHash: varchar("snapshotHash", { length: 64 }),
+  sandbox: boolean("sandbox").notNull().default(true),
+  reviewerId: int("reviewerId"),
+  reviewerName: varchar("reviewerName", { length: 128 }),
+  reviewedAt: timestamp("reviewedAt"),
+  revision: varchar("revision", { length: 24 }),
+  reviewNotes: text("reviewNotes"),
+  approvalHash: varchar("approvalHash", { length: 64 }),
+  refundReason: text("refundReason"),
+  refundId: varchar("refundId", { length: 128 }),
+  /** Historical flags alone are never evidence of review. */
   certificateIssued: boolean("certificateIssued").default(false).notNull(),
   certificateIssuedAt: timestamp("certificateIssuedAt"),
   /** Official PDF pack email delivery (the paid deliverable) */
   customerEmail: varchar("customerEmail", { length: 320 }),
-  packEmailStatus: mysqlEnum("packEmailStatus", ["pending", "sent", "failed", "manual"]).default("pending").notNull(),
+  packEmailStatus: mysqlEnum("packEmailStatus", [
+    "pending",
+    "sent",
+    "failed",
+    "manual",
+  ])
+    .default("pending")
+    .notNull(),
   packEmailedAt: timestamp("packEmailedAt"),
   packEmailError: text("packEmailError"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -69,18 +106,88 @@ export const cpdRequests = mysqlTable("cpd_requests", {
   /** Presentation details */
   preferredDate: varchar("preferredDate", { length: 128 }),
   attendees: varchar("attendees", { length: 64 }),
-  format: mysqlEnum("format", ["online", "in-person", "either"]).default("either").notNull(),
+  format: mysqlEnum("format", ["online", "in-person", "either"])
+    .default("either")
+    .notNull(),
   additionalNotes: text("additionalNotes"),
   /** Payment tracking */
   amountPence: int("amountPence").default(1999).notNull(),
   currency: varchar("currency", { length: 8 }).default("gbp").notNull(),
-  paymentStatus: varchar("paymentStatus", { length: 32 }).default("pending").notNull(),
+  paymentStatus: varchar("paymentStatus", { length: 32 })
+    .default("pending")
+    .notNull(),
   stripeSessionId: varchar("stripeSessionId", { length: 128 }),
   stripePaymentIntentId: varchar("stripePaymentIntentId", { length: 128 }),
   /** Status tracking */
-  status: mysqlEnum("status", ["new", "contacted", "confirmed", "completed", "cancelled"]).default("new").notNull(),
+  status: mysqlEnum("status", [
+    "new",
+    "contacted",
+    "confirmed",
+    "completed",
+    "cancelled",
+  ])
+    .default("new")
+    .notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
 export type CpdRequest = typeof cpdRequests.$inferSelect;
 export type InsertCpdRequest = typeof cpdRequests.$inferInsert;
+
+export const reviewEvents = mysqlTable(
+  "review_events",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    designId: int("designId")
+      .notNull()
+      .references(() => designs.id),
+    version: int("version").notNull(),
+    state: mysqlEnum("state", reviewStates).notNull(),
+    actorId: int("actorId"),
+    action: varchar("action", { length: 40 }).notNull(),
+    note: text("note"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => [uniqueIndex("one_event_per_version").on(t.designId, t.version)]
+);
+
+export const mailKinds = [
+  "received",
+  "owner",
+  "question",
+  "reply",
+  "issued",
+  "refunded",
+] as const;
+export type MailKind = (typeof mailKinds)[number];
+export const reviewMail = mysqlTable(
+  "review_mail",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    designId: int("designId")
+      .notNull()
+      .references(() => designs.id),
+    version: int("version").notNull(),
+    kind: mysqlEnum("kind", mailKinds).notNull(),
+    sentAt: timestamp("sentAt"),
+    leaseUntil: timestamp("leaseUntil"),
+    lastError: varchar("lastError", { length: 180 }),
+  },
+  t => [
+    uniqueIndex("one_email_per_event").on(t.designId, t.version, t.kind),
+    index("pending_delivery").on(t.sentAt, t.leaseUntil),
+  ]
+);
+
+const longblob = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "longblob",
+});
+
+export const issuedDocuments = mysqlTable("issued_documents", {
+  designId: int("designId")
+    .primaryKey()
+    .references(() => designs.id),
+  bytes: longblob("bytes").notNull(),
+  sha256: varchar("sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});

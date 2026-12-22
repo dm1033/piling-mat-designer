@@ -62,7 +62,10 @@ export function riskBand(rating: number): "Low" | "Medium" | "High" {
 /**
  * Build the site-specific risk assessment for a working platform design.
  */
-export function generateRiskAssessment(inputs: RaInputs, result: RaResult): RiskAssessment {
+export function generateRiskAssessment(
+  inputs: RaInputs,
+  result: RaResult
+): RiskAssessment {
   const items: RiskItem[] = [];
   const isCohesive = inputs.subgradeType === "cohesive";
   const softClay = isCohesive && (inputs.cu ?? 0) <= 40;
@@ -76,7 +79,7 @@ export function generateRiskAssessment(inputs: RaInputs, result: RaResult): Risk
     likelihood: softClay ? 4 : 3,
     severity: 5,
     controls: [
-      `Platform constructed to the certified BRE470 design thickness of ${result.designThicknessMm} mm (minimum) in well-graded granular fill, compacted in layers not exceeding 250 mm`,
+      `Platform constructed to the issued design thickness of ${result.designThicknessMm} mm (minimum) in well-graded granular fill, compacted in layers not exceeding 250 mm`,
       "Platform material to achieve the design angle of shearing resistance — verify by supplier declaration and/or in-situ testing",
       `Plant limited to track pressures not exceeding the design values (q1k = ${inputs.q1k} kPa, q2k = ${inputs.q2k} kPa); any change of rig requires a design check`,
       "Working Platform Certificate (WPC) issued and signed before plant tracks onto the platform",
@@ -161,12 +164,12 @@ export function generateRiskAssessment(inputs: RaInputs, result: RaResult): Risk
   items.push({
     id: "RA-06",
     hazard:
-      "Degradation of the platform over time (rutting, contamination with site arisings, loss of material) so the as-built thickness no longer matches the certified design",
+      "Degradation of the platform over time (rutting, contamination with site arisings, loss of material) so the as-built thickness no longer matches the issued design",
     persons: "Rig operator, site operatives",
     likelihood: 3,
     severity: 4,
     controls: [
-      "Platform inspected by a competent person at the start of each shift and after adverse weather, in accordance with BRE470 and the WPC",
+      "Platform inspected by a competent person at the start of each shift and after adverse weather, with reference to BR 470 (BRE 2004) and the WPC",
       "Formal re-inspection and re-certification after any repair, alteration or period of disuse",
       "Keep the platform surface clean; do not mix arisings or spoil into the platform material",
       "Maintain inspection records with the Working Platform Certificate",
@@ -211,7 +214,7 @@ export function generateRiskAssessment(inputs: RaInputs, result: RaResult): Risk
   return {
     title: "Working Platform Risk Assessment — BRE470",
     scope:
-      "Construction, use, maintenance and repair of a ground-supported working platform for tracked plant, designed in accordance with BR 470 (BRE 2004). " +
+      "Construction, use, maintenance and repair of a ground-supported working platform for tracked plant, designed with reference to BR 470 (BRE 2004). " +
       "This assessment covers platform-specific hazards only; it must be read alongside the principal contractor's construction phase plan, the piling contractor's " +
       "safe system of work, and rig-specific risk assessments.",
     items,

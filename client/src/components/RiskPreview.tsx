@@ -1,8 +1,9 @@
 /**
  * RiskPreview - on-screen draft preview of the working platform risk assessment.
- * The full formatted risk assessment is part of the paid Official Design Pack
+ * The full formatted risk assessment is part of the issued design pack
  * (emailed as a PDF); this preview shows what the pack covers.
  */
+import { PRELIMINARY } from "@shared/review";
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShieldAlert, ChevronDown, ChevronUp } from "lucide-react";
@@ -40,8 +41,8 @@ export default function RiskPreview({ inputs, result }: RiskPreviewProps) {
           {open ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
         </button>
         <p className="text-xs text-muted-foreground mt-1">
-          {ra.items.length} site-specific hazards identified. The full formatted risk assessment is
-          included in the Official Design Pack PDF.
+          <strong className="block">{PRELIMINARY}</strong>
+          {ra.items.length} hazards to discuss with your project team. The risk assessment forms part of an issued pack.
         </p>
       </CardHeader>
       {open && (
