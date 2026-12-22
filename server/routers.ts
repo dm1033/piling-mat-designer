@@ -214,6 +214,7 @@ export const appRouter = router({
   cpd: router({
     /** Get CPD product info — public */
     product: publicProcedure.query(() => ({
+      available: paymentsConfigured(),
       name: CPD_PRODUCT.name,
       description: CPD_PRODUCT.description,
       priceGBP: CPD_PRODUCT.priceGBP,
@@ -237,6 +238,10 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ ctx, input }) => {
+        // Paused sales must not collect customer details or create pending bookings.
+        const stripe = getStripe("checkout");
+        const origin = publicOrigin();
+
         // Create the CPD request record (pending payment)
         const id = await createCpdRequest({
           contactName: input.contactName,
@@ -251,9 +256,6 @@ export const appRouter = router({
         });
 
         // Create Stripe checkout session for CPD — card + PayPal
-        const stripe = getStripe("checkout");
-        const origin = publicOrigin();
-
         const session = await stripe.checkout.sessions.create({
           mode: "payment",
           line_items: [

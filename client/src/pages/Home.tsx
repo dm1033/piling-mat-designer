@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import PackPreview from "@/components/PackPreview";
+import { trpc } from "@/lib/trpc";
 import {
   CONSULTANCY,
   FAQ,
@@ -18,6 +19,8 @@ import {
 import "./home.css";
 
 export default function Home() {
+  const product = trpc.design.product.useQuery();
+  const checkoutOpen = product.isSuccess && product.data.available;
   return (
     <>
       <section className="home-intro">
@@ -109,11 +112,15 @@ export default function Home() {
               </li>
             </ul>
             <p className="pack-note">
-              Complete the free calculation before submitting.{" "}
+              {checkoutOpen
+                ? "Complete the free calculation before submitting."
+                : "Online checkout is currently unavailable."}{" "}
               <Link href="/terms">Read the paid pack terms</Link>.
             </p>
             <Link className="tw-button" href="/calculator">
-              Submit for engineering review — {PRICE}
+              {checkoutOpen
+                ? `Submit for engineering review — ${PRICE}`
+                : "Start free calculation"}
               <ArrowRight size={18} aria-hidden />
             </Link>
           </div>

@@ -13,6 +13,7 @@ vi.mock("./db", () => ({
   generateCertificateRef: vi.fn().mockReturnValue("BRE470-2026-00001"),
   linkSession: vi.fn(),
   createDesign: vi.fn().mockResolvedValue(1),
+  createCpdRequest: vi.fn().mockResolvedValue(1),
   getUserDesigns: vi.fn().mockResolvedValue([
     {
       id: 1,
@@ -247,6 +248,56 @@ describe("the checkout server runs the shared intake check", () => {
     useReinforcement: true,
     Tult: 30,
   };
+  it.each([undefined, "disabled", "live"])(
+    "keeps checkout closed without creating records when sales are paused (mode %s)",
+    async mode => {
+      const { createDesign, createCpdRequest } = await import("./db");
+      const { default: Stripe } = await import("stripe");
+      vi.clearAllMocks();
+      vi.stubEnv("STRIPE_MODE", mode);
+      vi.stubEnv("LIVE_CHECKOUT_ENABLED", "0");
+      // Simulate retained provider settings without connecting to Stripe.
+      vi.stubEnv(
+        "STRIPE_SECRET_KEY",
+        ["sk", "live", crypto.randomUUID()].join("_")
+      );
+      vi.stubEnv("OWNER_OPEN_ID", "owner");
+      vi.stubEnv("REVIEWER_NAME", "David Miller");
+      vi.stubEnv("OWNER_EMAIL", "owner@example.test");
+      vi.stubEnv("SMTP_HOST", "mail.example.test");
+      vi.stubEnv("SMTP_USER", "fixture");
+      vi.stubEnv("SMTP_PASS", "fixture");
+      try {
+        const caller = appRouter.createCaller(createAuthContext());
+        const guest = appRouter.createCaller(createPublicContext());
+        await expect(
+          caller.design.createCheckout({
+            requestId: crypto.randomUUID(),
+            termsVersion: TERMS_VERSION,
+            startChoice: "business",
+            projectName: "Fixture",
+            loadSource: "Existing regression fixture",
+            calculationInputs,
+          })
+        ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+        await expect(
+          guest.cpd.submit({
+            contactName: "Fixture",
+            companyName: "Example",
+            email: "visitor@example.test",
+            format: "online",
+          })
+        ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+        expect(createDesign).not.toHaveBeenCalled();
+        expect(createCpdRequest).not.toHaveBeenCalled();
+        expect(Stripe).not.toHaveBeenCalled();
+        expect((await guest.design.product()).available).toBe(false);
+        expect((await guest.cpd.product()).available).toBe(false);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+  );
   it.each([
     { cu: 19.99 },
     { slopePercent: 10.01 },

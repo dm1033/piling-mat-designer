@@ -13,6 +13,11 @@ const referral =
   "?utm_source=temporaryworksconsulting&utm_medium=referral&utm_campaign=bre470design";
 
 export async function verifyPublicResponses(origin, browser) {
+  for (const product of ["design", "cpd"]) {
+    const response = await fetch(origin + "/api/trpc/" + product + ".product");
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).result.data.json.available, false);
+  }
   for (const { path } of publicPages) {
     const response = await fetch(origin + path + referral, {
       headers: { "Accept-Encoding": "gzip" },
@@ -70,8 +75,8 @@ export async function verifyPublicResponses(origin, browser) {
     assert.equal(await cold.locator("#cu").isDisabled(), true);
     await cold.goto(origin + "/cpd");
     assert.equal(
-      await cold.locator("form button[type=submit]").isDisabled(),
-      true
+      await cold.locator("#request-form, form button[type=submit]").count(),
+      0
     );
     await cold.goto(origin + "/terms");
     assert.ok((await cold.locator("article").innerText()).includes(COMPANY));

@@ -81,10 +81,30 @@ try {
       expected
     );
   const field = id => page.locator("#" + id);
+  const cpdProduct = page.waitForResponse(r => r.url().includes("cpd.product"));
+  await page.goto(origin + "/cpd?cancelled=true");
+  assert.ok((await cpdProduct).ok());
+  await page
+    .getByText("Online CPD booking is currently unavailable.")
+    .waitFor();
+  assert.equal(
+    await page.locator('#request-form, a[href="#request-form"]').count(),
+    0
+  );
+  assert.equal(
+    await page.getByText(/Book & Pay|complete payment below/).count(),
+    0
+  );
   await page.goto(origin + "/");
   await page.getByRole("heading", { level: 1 }).waitFor();
   await scan("Home");
   await verifyHome(page, scan);
+  assert.equal(
+    await page
+      .getByRole("link", { name: /Submit for engineering review/ })
+      .count(),
+    0
+  );
   await page
     .getByRole("link", { name: "Start free calculation", exact: true })
     .first()
@@ -131,6 +151,10 @@ try {
         .filter(entry => entry.name.endsWith("/api/count")).length >= 2
   );
   await field("review").waitFor();
+  await field("review")
+    .getByText(/Online checkout is currently unavailable/)
+    .waitFor();
+  assert.equal(await field("review").locator("button,form").count(), 0);
   const result = await page.evaluate(async fields => {
     const { calculateDesign } = await import("/engine/br470.mjs");
     return calculateDesign({

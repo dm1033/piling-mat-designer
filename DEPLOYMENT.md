@@ -31,6 +31,22 @@ pnpm test:journey
 
 The integration suite uses a local HTTP payment fixture, real Stripe SDK request encoding and webhook verification, Express and MySQL. It checks concurrent webhook retries and that payment never issues a PDF. It does not exercise a Stripe account. Run the browser checks against the latest build. Both need Chromium. The public checks use Poppler’s `pdftotext`. The full journey also needs OpenSSL and `TEST_DATABASE_URL`. It locally simulates the identity provider, hosted payments, object store and mail relay. It creates a temporary test certificate on disk for the child process and removes it on exit. Keep it off customer systems.
 
+## Free calculator only
+
+For an isolated free deployment, set these server variables. Keep it separate from the provider sandbox and any service reconciling earlier payments.
+
+```ini
+STRIPE_MODE=disabled
+LIVE_CHECKOUT_ENABLED=0
+AUTH_PROVIDER=disabled
+ANALYTICS_ENABLED=0
+PUBLIC_ORIGIN=https://www.bre470pilingmatdesign.com
+```
+
+No database, payment credentials or migrations are needed for this mode. Check that both `/api/trpc/design.product` and `/api/trpc/cpd.product` return `"available":false`. Verify that the calculator works signed out and that no payment or CPD booking form appears. A configured test mode can still start a sandbox checkout.
+
+Disabling Stripe also stops this instance from accepting webhooks. If an existing service still receives payment events, preserve its reconciliation configuration and pause new live sales with `LIVE_CHECKOUT_ENABLED=0`. Standalone payment links on other sites are independent of these controls.
+
 ## A. Republish on Manus
 
 1. David should sign in to the original workspace and open the existing **Website Builder** project for this repository. Record the current checkpoint, published URL, project ID, domain bindings, database migration level and configured secret **names**. Check the deployment history for a deleted or unpublished project. If it is missing, ask Manus support to recover it before moving bindings. Avoid a blank replacement with a new database.
