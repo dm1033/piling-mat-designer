@@ -179,6 +179,8 @@ describe("design.createCheckout (protected)", () => {
       calculationInputs: {
         subgradeType: "cohesive",
         cu: 40,
+        slopePercent: 0,
+        unusualLoading: false,
         phiPlatform: 40,
         gammaPlatform: 20,
         W: 0.7,
@@ -219,5 +221,64 @@ describe("design.createCheckout (protected)", () => {
         calculationResult: {},
       })
     ).rejects.toThrow();
+  });
+});
+
+describe("the checkout server runs the shared intake check", () => {
+  const calculationInputs = {
+    subgradeType: "cohesive" as const,
+    cu: 40,
+    slopePercent: 0,
+    unusualLoading: false,
+    phiPlatform: 40,
+    gammaPlatform: 20,
+    W: 0.7,
+    L1: 3.6,
+    L2: 3.1,
+    q1k: 140,
+    q2k: 190,
+    useReinforcement: true,
+    Tult: 30,
+  };
+  it.each([
+    { cu: 19.99 },
+    { slopePercent: 10.01 },
+    { unusualLoading: true },
+    { q1k: 0 },
+    { Tult: undefined },
+  ])(
+    "refuses %o before creating a draft or contacting Checkout",
+    async fields => {
+      const caller = appRouter.createCaller(createAuthContext());
+      const { createDesign } = await import("./db");
+      vi.clearAllMocks();
+      await expect(
+        caller.design.createCheckout({
+          requestId: crypto.randomUUID(),
+          projectName: "Fixture",
+          loadSource: "Existing regression fixture",
+          calculationInputs: { ...calculationInputs, ...fields },
+        })
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      expect(createDesign).not.toHaveBeenCalled();
+    }
+  );
+  it("records the catalogue revision and flags manual edits to geometry", async () => {
+    const caller = appRouter.createCaller(createAuthContext());
+    const { createDesign } = await import("./db");
+    await caller.design.createCheckout({
+      requestId: crypto.randomUUID(),
+      projectName: "Fixture",
+      loadSource: "Existing regression fixture",
+      calculationInputs,
+      rigId: "lb36",
+    });
+    expect(createDesign).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rigSource: expect.stringMatching(
+          /11b6af5.*2026-03-31.*unverified.*customer edited/
+        ),
+      })
+    );
   });
 });

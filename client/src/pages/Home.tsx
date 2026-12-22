@@ -142,7 +142,7 @@ export default function Home() {
             <FeatureCard
               icon={<Calculator className="w-7 h-7" />}
               title="23 Pre-loaded Rigs"
-              description="Select from Liebherr, Bauer, and Soilmec piling rigs with EN 996 track dimensions auto-filled."
+              description="Select from Liebherr, Bauer, and Soilmec piling rigs for indicative track geometry. Enter both pressures from the supplier."
             />
             <FeatureCard
               icon={<Shield className="w-7 h-7" />}
@@ -238,7 +238,7 @@ export default function Home() {
                     "Check certificate after engineering review",
                     "Unique reference number",
                     "Cohesive & granular subgrades",
-                    "23 pre-loaded piling rigs",
+                    "Geometry for 23 rigs",
                     "Emailed as a print-ready A4 PDF",
                   ].map((f) => (
                     <li key={f} className="flex items-center gap-2 text-sm">

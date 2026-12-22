@@ -1,3 +1,4 @@
+import { calculateDesign } from "../shared/bre470-calc";
 import { snapshotHash, approvalHash } from "./review/integrity";
 import { reviewStates } from "../shared/review";
 /**
@@ -28,6 +29,16 @@ const passResult = {
 };
 
 function makeDesign(overrides: Partial<Design> = {}): Design {
+  const calculationInputs = {
+    ...cohesiveInputs,
+    phiPlatform: 40,
+    gammaPlatform: 20,
+    L1: 3.6,
+    L2: 3.1,
+    Tult: 30,
+    slopePercent: 0,
+    unusualLoading: false,
+  };
   return {
     id: 1,
     userId: 1,
@@ -40,34 +51,8 @@ function makeDesign(overrides: Partial<Design> = {}): Design {
     projectName: "Test Project",
     siteLocation: "Test Site",
     clientName: "Test Client",
-    calculationInputs: {
-      ...cohesiveInputs,
-      phiPlatform: 40,
-      gammaPlatform: 20,
-      L1: 3.6,
-      L2: 3.1,
-      Tult: 30,
-    },
-    calculationResult: {
-      ...passResult,
-      platformMaterialAdequate: true,
-      unreinforcedThickness: 0.62,
-      reinforcedThickness: 0.45,
-      designThickness: 0.45,
-      summary: "A 450 mm reinforced platform is required.",
-      steps: [
-        {
-          id: "factors",
-          title: "Bearing Capacity & Shape Factors",
-          description: "Derived from BRE470 tables.",
-          formula: "Nc = 5.14",
-          values: { Nc: 5.14, N_γp: 109 },
-          result: "OK",
-          unit: "",
-          status: "info",
-        },
-      ],
-    },
+    calculationInputs,
+    calculationResult: calculateDesign(calculationInputs),
     certificateIssued: true,
     certificateIssuedAt: new Date("2026-08-01"),
     customerEmail: "buyer@example.com",

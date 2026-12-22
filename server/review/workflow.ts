@@ -14,6 +14,7 @@ import {
   approvalHash,
   assertReviewed,
   assertSnapshot,
+  assertCurrentCalculation,
   sha256,
 } from "./integrity";
 import { deliverPending } from "./mail";
@@ -136,6 +137,7 @@ export async function act(actor: User, input: z.infer<typeof reviewerAction>) {
       });
     }
     assertSnapshot(current);
+    assertCurrentCalculation(current);
     switch (input.action) {
       case "begin":
         if (current.reviewState !== "PAID_AWAITING_REVIEW") conflict();

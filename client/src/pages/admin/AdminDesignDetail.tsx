@@ -3,6 +3,7 @@ import { Link, useParams } from "wouter";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { PRELIMINARY, statusLabel } from "@shared/review";
+import AuditTrail from "@/components/AuditTrail";
 import type { DesignResult } from "@/lib/bre470-calc";
 import { toast } from "sonner";
 
@@ -14,6 +15,8 @@ const date = (value: Date | null) =>
     ? new Date(value).toLocaleString("en-GB", { timeZone: "Europe/London" })
     : "";
 const inputLabels: Record<string, string> = {
+  slopePercent: "Maximum slope (%)",
+  unusualLoading: "Unusual loading",
   W: "Track width (m)",
   L1: "Length 1 (m)",
   L2: "Length 2 (m)",
@@ -96,9 +99,7 @@ export default function AdminDesignDetail() {
     );
   const state = row.reviewState;
   const result = row.calculationResult as DesignResult | null;
-  const warnings = (result?.steps ?? []).filter(step =>
-    ["warning", "fail"].includes(step.status)
-  );
+  const warnings = result?.warnings ?? [];
   const target = { designId, version: row.reviewVersion };
   const canAct =
     !!row.snapshotHash &&
@@ -211,26 +212,11 @@ export default function AdminDesignDetail() {
             <p className="font-semibold">{result?.summary}</p>
           </section>
           <section className={panel}>
-            <h2 className="text-xl font-bold">Audit trail</h2>
-            {result?.steps?.map(step => (
-              <details key={step.id} className="border-b pb-3">
-                <summary className="cursor-pointer py-2 font-semibold">
-                  {step.title} · {step.status}
-                </summary>
-                <p>{step.description}</p>
-                <pre className="whitespace-pre-wrap text-sm my-2 break-words">
-                  {step.formula}
-                </pre>
-                {Object.entries(step.values).map(([k, v]) => (
-                  <p className="text-sm" key={k}>
-                    {k} = {v}
-                  </p>
-                ))}
-                <strong>
-                  {step.result} {step.unit}
-                </strong>
-              </details>
-            ))}
+            {result?.engineVersion ? (
+              <AuditTrail result={result} />
+            ) : (
+              <p>Legacy calculation. Reconciliation required.</p>
+            )}
           </section>
         </div>
         <aside className="min-w-0 space-y-5">
@@ -242,14 +228,12 @@ export default function AdminDesignDetail() {
               Confirm the ground investigation, plant configuration, supplier
               loads and project check requirements.
             </p>
-            {warnings.map(step => (
+            {warnings.map(message => (
               <p
-                key={step.id}
+                key={message}
                 className="border-l-4 border-amber-500 pl-3 text-sm"
               >
-                <strong>{step.title}</strong>
-                <br />
-                {step.result} {step.unit}
+                {message}
               </p>
             ))}
             {!row.snapshotHash && (
