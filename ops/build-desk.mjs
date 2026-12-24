@@ -17,6 +17,8 @@ await cp("client/public/fonts", out + "/fonts", { recursive: true });
 await cp("client/public/brand/logo.webp", out + "/brand/logo.webp");
 if (process.env.DESK_WORKBOOK)
   await cp(process.env.DESK_WORKBOOK, out + "/contractor-tracker.xlsx");
+if (process.env.DESK_HANDOVER)
+  await cp(process.env.DESK_HANDOVER, out + "/launch-handover.zip");
 const { metafile } = await build({
   entryPoints: ["client/src/desk/Desk.tsx", "client/src/desk/desk.css"],
   outdir: out,
@@ -31,6 +33,7 @@ const { metafile } = await build({
     "process.env.NODE_ENV": '"production"',
     __CONTACTS__: JSON.stringify(contacts),
     __HAS_TRACKER__: JSON.stringify(!!process.env.DESK_WORKBOOK),
+    __HAS_HANDOVER__: JSON.stringify(!!process.env.DESK_HANDOVER),
   },
 });
 if (

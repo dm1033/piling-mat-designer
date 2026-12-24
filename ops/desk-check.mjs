@@ -162,6 +162,20 @@ try {
     );
     await click("Release checks");
     await check("desk-checks-phone");
+    const offer = page.getByRole("link", { name: "Download site handover" });
+    const handover = "dist/desk/launch-handover.zip";
+    if (
+      await access(handover).then(
+        () => true,
+        () => false
+      )
+    ) {
+      const d = page.waitForEvent("download");
+      await offer.click();
+      const downloaded = await readFile(await (await d).path());
+      assert.equal(downloaded.subarray(0, 2).toString(), "PK");
+      assert.deepEqual(downloaded, await readFile(handover));
+    } else assert.equal(await offer.count(), 0);
     await click("Project review");
     await click("Close");
     await click("Try a sample");

@@ -16,6 +16,7 @@ type Route = {
 // Optional private data is supplied only to this build. Never publish it with the trial.
 declare const __CONTACTS__: Route[];
 declare const __HAS_TRACKER__: boolean;
+declare const __HAS_HANDOVER__: boolean;
 
 const intro: Record<number, string> = {
   1: "When you scope a piling tender, would seeing both effective track footprints side by side help you spot missing supplier data?",
@@ -173,9 +174,10 @@ export function Invitations() {
           </p>
           {__HAS_TRACKER__ && (
             <p className="hint">
-              The tracker covers the first 20 contractors in section 3.2 of the
-              supplied June report and one reserve. Martello is on hold. Company
-              routes checked on 24 December 2026. No inbox delivery tests.
+              The tracker covers all 40 specialist contractors in section 3.2 of
+              the June report. 34 have published routes and six are on hold.
+              Check for group companies before writing. Sources reviewed on 24
+              December 2026. No inbox delivery tests.
             </p>
           )}
         </aside>
@@ -207,7 +209,7 @@ const prompt = [
   "Open my existing Manus Website Builder project for dm1033/piling-mat-designer. PREVIEW ONLY. Do not publish, change the domain, use production data, send email, set up payments or run migrations.",
   "Save the current checkpoint. Fetch origin and read the latest main commit. Check for ops/build-trial.mjs and client/src/trial/Trial.tsx. If either is absent, report the SHA and preview the codex/piling-platform-trial-and-review branch in a separate checkout if available. Do not overwrite unpublished edits, merge or push.",
   "Use the repository’s locked pnpm version and install with the frozen lockfile. Build the public static trial only with pnpm build:trial. Use an installed Chromium binary via CHROMIUM_PATH or Playwright’s local Chromium. Set TRIAL_ORIGIN=https://www.bre470pilingmatdesign.com for canonical URLs. Run pnpm check, pnpm test and pnpm test:trial. Report failures and skipped engineering examples explicitly.",
-  "Serve dist/trial with directory index routing for /calculator/ and /project/, preserving query strings. Allow /healthz, /piling-mat-sample.pdf and the custom 404. Never serve dist/desk, customer documents, Git files, working files, the Node admin app or Stripe endpoints. Keep STRIPE_MODE=disabled and LIVE_CHECKOUT_ENABLED=0. No live keys.",
+  "Serve dist/trial with directory index routing for /calculator/ and /project/, preserving query strings. Allow /healthz, /piling-mat-sample.pdf, /piling-mat-drawing-a3.pdf and the custom 404. Never serve dist/desk, customer documents, Git files, working files, the Node admin app or Stripe endpoints. Keep STRIPE_MODE=disabled and LIVE_CHECKOUT_ENABLED=0. No live keys.",
   "Test desktop and mobile, both effective load cases, a refusal, reset and changing rigs. Use synthetic inputs through the email draft and saved text. Do not actually send it. Check all pages of the sample carry SAMPLE and PRELIMINARY — NOT FOR CONSTRUCTION. Verify the standard pack costs £300.00 and requires David Miller’s personal review. No automatic checking, signatures, certificates or construction release.",
   "Return the preview link, exact source SHA, test results, screenshots, existing domain bindings and any proposed DNS changes. Stop and wait for me to publish.",
 ].join("\n\n");
@@ -263,6 +265,19 @@ export function Guide() {
           </ul>
         </aside>
         <div className="controls">
+          {__HAS_HANDOVER__ && (
+            <>
+              <h3>Original site handover</h3>
+              <p>
+                The ZIP includes a static build for the original address and a
+                separate tool for correcting the consultancy site in staging.
+                Read README.txt first. Never upload the entire handover.
+              </p>
+              <a className="btn dark" href="/launch-handover.zip" download>
+                <Download /> Download site handover
+              </a>
+            </>
+          )}
           <h3>Optional Manus preview</h3>
           <p>
             Use this in the existing Manus project to test a return to the
