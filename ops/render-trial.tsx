@@ -3,6 +3,9 @@ import { Trial, faq } from "../client/src/trial/Trial";
 import { SampleDocument } from "../client/src/trial/Document";
 import { COMPANY, CONTACT, PRICE } from "@shared/service";
 import { SamplePlot } from "../client/src/trial/Plot";
+import { Invitation } from "../client/src/trial/Invitation";
+export const invitation = (origin: string, logo: string, hero: string) =>
+  renderToStaticMarkup(<Invitation origin={origin} logo={logo} hero={hero} />);
 export const plot = () => renderToStaticMarkup(<SamplePlot />);
 export const sample = () => renderToStaticMarkup(<SampleDocument />);
 export function render(

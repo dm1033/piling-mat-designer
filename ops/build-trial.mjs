@@ -57,7 +57,7 @@ await build({
   entryPoints: ["ops/render-trial.tsx"],
   outfile: "node_modules/.cache/render-trial.mjs",
 });
-const { render, sample, plot } = await import(
+const { render, sample, plot, invitation } = await import(
   "../node_modules/.cache/render-trial.mjs"
 );
 const emit = (name, body) => writeFile(out + "/" + name, body);
@@ -146,6 +146,41 @@ try {
       tagged: true,
     })
   );
+  const artwork = async name =>
+    "data:image/webp;base64," +
+    (await readFile(out + "/brand/" + name + ".webp")).toString("base64");
+  const flyer = invitation(
+    origin,
+    await artwork("logo"),
+    await artwork("working-platform-900")
+  );
+  const inviteCSS = await readFile("client/src/trial/invitation.css", "utf8");
+  await page.setContent(
+    '<!doctype html><html lang="en-GB"><meta charset="utf-8"><title>Try the piling mat calculator | Contractor invitation</title><style>' +
+      inviteCSS +
+      "</style><body>" +
+      flyer +
+      "</body></html>"
+  );
+  const space = await page.evaluate(async () => {
+    await Promise.all([...document.images].map(x => x.decode()));
+    const box = q => document.querySelector(q).getBoundingClientRect();
+    return [
+      box(".hero").bottom - box(".hero a").bottom,
+      box("footer").top - box("aside").bottom,
+      box("article").bottom - box("footer").bottom,
+    ];
+  });
+  if (Math.min(...space) < 6) throw Error("Check invitation spacing " + space);
+  await emit(
+    "piling-mat-invitation.pdf",
+    await page.pdf({
+      preferCSSPageSize: true,
+      printBackground: true,
+      tagged: true,
+    })
+  );
+  console.log("Invitation clearances", space);
   console.log(
     "Sample sheet clearances",
     room,

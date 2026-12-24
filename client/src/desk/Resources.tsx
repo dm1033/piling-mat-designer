@@ -125,6 +125,13 @@ export function Invitations() {
       <div className="reader">
         <aside className="instructions">
           <h3>Start with five contractors</h3>
+          <a
+            href={publicUrl + "/piling-mat-invitation.pdf"}
+            target="_blank"
+            rel="noreferrer"
+          >
+            One-page invitation with QR code (PDF) <ExternalLink />
+          </a>
           <p>
             Invite companies to try the example free. The first enquiry is free.
             Confirm the {PRICE} project scope before undertaking a review. Ask
@@ -209,7 +216,7 @@ const prompt = [
   "Open my existing Manus Website Builder project for dm1033/piling-mat-designer. PREVIEW ONLY. Do not publish, change the domain, use production data, send email, set up payments or run migrations.",
   "Save the current checkpoint. Fetch origin and read the latest main commit. Check for ops/build-trial.mjs and client/src/trial/Trial.tsx. If either is absent, report the SHA and preview the codex/piling-platform-trial-and-review branch in a separate checkout if available. Do not overwrite unpublished edits, merge or push.",
   "Use the repository’s locked pnpm version and install with the frozen lockfile. Build the public static trial only with pnpm build:trial. Use an installed Chromium binary via CHROMIUM_PATH or Playwright’s local Chromium. Set TRIAL_ORIGIN=https://www.bre470pilingmatdesign.com for canonical URLs. Run pnpm check, pnpm test and pnpm test:trial. Report failures and skipped engineering examples explicitly.",
-  "Serve dist/trial with directory index routing for /calculator/ and /project/, preserving query strings. Allow /healthz, /piling-mat-sample.pdf, /piling-mat-drawing-a3.pdf and the custom 404. Never serve dist/desk, customer documents, Git files, working files, the Node admin app or Stripe endpoints. Keep STRIPE_MODE=disabled and LIVE_CHECKOUT_ENABLED=0. No live keys.",
+  "Serve dist/trial with directory index routing for /calculator/ and /project/, preserving query strings. Allow /healthz, /piling-mat-sample.pdf, /piling-mat-drawing-a3.pdf, /piling-mat-invitation.pdf and the custom 404. Never serve dist/desk, customer documents, Git files, working files, the Node admin app or Stripe endpoints. Keep STRIPE_MODE=disabled and LIVE_CHECKOUT_ENABLED=0. No live keys.",
   "Test desktop and mobile, both effective load cases, a refusal, reset and changing rigs. Use synthetic inputs through the email draft and saved text. Do not actually send it. Check all pages of the sample carry SAMPLE and PRELIMINARY — NOT FOR CONSTRUCTION. Verify the standard pack costs £300.00 and requires David Miller’s personal review. No automatic checking, signatures, certificates or construction release.",
   "Return the preview link, exact source SHA, test results, screenshots, existing domain bindings and any proposed DNS changes. Stop and wait for me to publish.",
 ].join("\n\n");

@@ -170,7 +170,11 @@ try {
     [0, 0, ""]
   );
   assert.equal((await fetch(url + "/api/stripe/webhook")).status, 404);
-  for (const name of ["piling-mat-sample.pdf", "piling-mat-drawing-a3.pdf"]) {
+  for (const name of [
+    "piling-mat-sample.pdf",
+    "piling-mat-drawing-a3.pdf",
+    "piling-mat-invitation.pdf",
+  ]) {
     const res = await fetch(url + "/" + name);
     assert.equal(res.status, 200);
     assert.equal(

@@ -666,6 +666,7 @@ export function Trial({
           <div className="footer-links">
             <a href={"mailto:" + CONTACT}>{CONTACT}</a>
             <a href="tel:+447900984900">07900 984900</a>
+            <a href="/piling-mat-invitation.pdf">Share the trial (PDF)</a>
           </div>
           <div className="under">
             <p>

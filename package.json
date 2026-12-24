@@ -113,6 +113,7 @@
     "playwright": "1.62.1",
     "postcss": "^8.4.47",
     "prettier": "^3.6.2",
+    "qrcode-generator": "2.0.4",
     "smtp-server": "3.23.0",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.19.1",
