@@ -18,6 +18,7 @@ import { localArchive } from "./storage";
 import { localIdentity } from "./identity";
 import { COOKIE_NAME } from "../shared/const";
 import { REVIEW_NOTICE } from "../shared/review";
+import { packFields } from "../shared/project-pack";
 import { TERMS_VERSION } from "../shared/terms";
 import * as db from "../server/db";
 import { sha256 } from "../server/review/integrity";
@@ -258,12 +259,10 @@ async function createPayment(requester: Page, buyer: string, signIn = false) {
       },
     },
   });
-  const signature = stripe
-    .getStripe()
-    .webhooks.generateTestHeaderString({
-      payload,
-      secret: config.STRIPE_WEBHOOK_SECRET,
-    });
+  const signature = stripe.getStripe().webhooks.generateTestHeaderString({
+    payload,
+    secret: config.STRIPE_WEBHOOK_SECRET,
+  });
   const res = await fetch(root + "/api/stripe/webhook", {
     method: "POST",
     headers: {
@@ -400,6 +399,11 @@ it("receives a submission, queries, issues once and refunds a second submission"
     await p.getByRole("button", { name: "Approve", exact: true }).waitFor();
     await button("Approve");
     await p.getByLabel("Revision", { exact: true }).fill("T02");
+    for (const [key, label] of packFields) {
+      await p
+        .getByLabel(label, { exact: true })
+        .fill("Synthetic trace only for " + key);
+    }
     await p
       .getByLabel("Private review notes")
       .fill("Synthetic test only. No project review.");

@@ -1,4 +1,5 @@
-import { startLabels } from "@shared/terms";
+import { emptyPack, packFields } from "@shared/project-pack";
+import { startLabels, TERMS_VERSION } from "@shared/terms";
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
@@ -59,6 +60,7 @@ export default function AdminDesignDetail() {
     designId: number;
     version: number;
   } | null>(null);
+  const [pack, setPack] = useState(emptyPack);
   const [note, setNote] = useState("");
   const [revision, setRevision] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -70,6 +72,7 @@ export default function AdminDesignDetail() {
     );
     setMode(value);
     setNote("");
+    setPack(emptyPack());
     setRevision("");
     setConfirmed(false);
   }
@@ -136,6 +139,7 @@ export default function AdminDesignDetail() {
         action: mode,
         note,
         revision,
+        ...(row?.termsVersion === TERMS_VERSION ? { pack } : {}),
         confirmed: true,
       });
     if (mode === "issue")
@@ -279,6 +283,24 @@ export default function AdminDesignDetail() {
                 {row.sha256}
               </p>
             )}
+            {row.termsVersion === TERMS_VERSION &&
+              row.reviewNotes &&
+              row.revision && (
+                <details>
+                  <summary className="font-bold cursor-pointer">
+                    Recorded customer-facing project details
+                  </summary>
+                  {packFields.map(([key, label]) => (
+                    <div key={key} className="mt-4">
+                      <strong>{label}</strong>
+                      <p className="whitespace-pre-wrap break-words">
+                        {row.issueDetails?.[key] ||
+                          "Unavailable. Reconcile before issue."}
+                      </p>
+                    </div>
+                  ))}
+                </details>
+              )}
             <fieldset className="space-y-4" disabled={action.isPending}>
               {canAct && !mode && (
                 <div className="flex flex-wrap gap-2">
@@ -341,6 +363,42 @@ export default function AdminDesignDetail() {
                         onChange={e => setRevision(e.target.value)}
                       />
                     </label>
+                  )}
+                  {mode === "approve" && row.termsVersion === TERMS_VERSION && (
+                    <fieldset className="space-y-4">
+                      <legend className="font-bold">
+                        Project record for the issued PDF
+                      </legend>
+                      <p>
+                        David must check and complete every field below for this
+                        revision. These entries will be visible to the customer.
+                        Keep private review notes separate.
+                      </p>
+                      {packFields.map(([key, label, hint]) => (
+                        <label key={key} className="block">
+                          <span className="font-semibold">{label}</span>
+                          <span
+                            className="block text-sm text-slate-600"
+                            id={"hint-" + key}
+                          >
+                            {hint}
+                          </span>
+                          <textarea
+                            name={key}
+                            aria-label={label}
+                            aria-describedby={"hint-" + key}
+                            value={pack[key]}
+                            onChange={e =>
+                              setPack({ ...pack, [key]: e.target.value })
+                            }
+                            maxLength={1200}
+                            rows={4}
+                            required
+                            className="block border rounded p-2 w-full"
+                          />
+                        </label>
+                      ))}
+                    </fieldset>
                   )}
                   {mode !== "issue" && (
                     <label className="block">

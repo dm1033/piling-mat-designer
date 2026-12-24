@@ -1,3 +1,4 @@
+import { packFields, type PackRecord } from "../shared/project-pack";
 import { TERMS_VERSION, type StartChoice, receiptTerms } from "../shared/terms";
 import { calculateDesign } from "../shared/bre470-calc";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -294,10 +295,26 @@ it("handles query, reply, named decision, one atomic issue, retry and identical 
   expect((await guest.review.reply(reply)).state).toBe("UNDER_REVIEW");
   await expect(guest.review.reply(reply)).rejects.toThrow();
   expect((await detail()).events[0].note).toBe(reply.note);
+  const pendingDecision = {
+    designId,
+    version: 4,
+    action: "approve" as const,
+    revision: "T02",
+    note: "Private fixture",
+    confirmed: true as const,
+  };
+  await expect(reviewer.review.action(pendingDecision)).rejects.toThrow(
+    /project record/
+  );
+  expect((await detail()).reviewState).toBe("UNDER_REVIEW");
+  const pack = Object.fromEntries(
+    packFields.map(([k]) => [k, "Synthetic test record for " + k])
+  ) as PackRecord;
   await reviewer.review.action({
     designId,
     version: 4,
     action: "approve",
+    pack,
     revision: "T02",
     note: "Synthetic test only",
     confirmed: true,
@@ -308,6 +325,10 @@ it("handles query, reply, named decision, one atomic issue, retry and identical 
     reviewerName: "Sandbox reviewer",
     certificateIssued: false,
   });
+  expect((await detail()).issueDetails).toEqual(pack);
+  expect(await caller.design.get({ designId })).not.toHaveProperty(
+    "reviewNotes"
+  );
   await expect(caller.design.downloadPack({ designId })).rejects.toThrow();
   expect(mail.every(m => !m.attachments?.length)).toBe(true);
   const issue = () =>
