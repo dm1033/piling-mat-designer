@@ -64,8 +64,10 @@ export default function ForContractors({
             reviewer rejects your submission, we refund the amount paid.
           </p>
           <p>
-            Issued PDFs contain the calculations, drawings, risk assessment and
-            a check certificate identifying the reviewer and revision.
+            David Miller checks each new pack before issue. It includes the
+            calculations, drawings, risk assessment and method statement (RAMS),
+            inspection and test plan (ITP) and a check certificate identifying
+            the reviewer and revision.
           </p>
         </section>
         <aside className="border-l-4 border-amber-600 px-5 py-2 space-y-2">

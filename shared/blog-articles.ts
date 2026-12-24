@@ -110,7 +110,7 @@ The review fee is £300.00 per submission. Ask for a separate quote if you need 
 
 Keep your receipt. Use its reference and the email you entered at checkout to check progress and answer questions. A rejection results in a refund to the payment method used.
 
-An issued PDF contains a check certificate, calculations, drawings and a risk assessment. Keep the document with its supporting project records.`,
+David Miller checks each new pack before issue. The PDF includes a check certificate, calculations, dimensioned drawings, a risk assessment and method statement (RAMS), and an inspection and test plan (ITP). Keep the document with its supporting project records.`,
       },
     ],
   },
