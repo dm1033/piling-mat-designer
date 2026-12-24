@@ -117,3 +117,10 @@ client/public/__manus__/
 .env.*
 !.env.example
 .manus-logs/
+
+# Local, private review files and working examples
+PM-comparison-*.json
+PM-????????????*.json
+PM-????????????*.txt
+contractor-tracker.xlsx
+launch-handover.zip

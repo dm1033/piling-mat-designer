@@ -9,6 +9,7 @@ import {
   X,
   Download,
   Mail,
+  Columns2,
   CircleAlert,
 } from "lucide-react";
 import { calculateDesign, ENGINE_VERSION } from "@shared/bre470-calc";
@@ -28,6 +29,7 @@ import {
   type WorkingFile,
 } from "./record";
 import { Invitations, Guide, publicUrl } from "./Resources";
+import Comparisons from "./Comparisons";
 
 function Reader({ open }: { open: (v: WorkingFile) => void }) {
   const [body, setBody] = useState("");
@@ -376,6 +378,12 @@ function Desk() {
           <button aria-pressed={tab === "checks"} onClick={() => set("checks")}>
             <FileText /> Release checks
           </button>
+          <button
+            aria-pressed={tab === "examples"}
+            onClick={() => set("examples")}
+          >
+            <Columns2 /> Worked examples
+          </button>
         </nav>
         <section hidden={tab !== "review"}>
           {file ? (
@@ -389,6 +397,9 @@ function Desk() {
         </section>
         <section hidden={tab !== "checks"}>
           <Guide />
+        </section>
+        <section hidden={tab !== "examples"}>
+          <Comparisons />
         </section>
       </main>
       <footer className="wrap">

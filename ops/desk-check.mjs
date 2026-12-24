@@ -4,6 +4,9 @@ import { createRequire } from "node:module";
 import { once } from "node:events";
 import { readFile, mkdir, access } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { calculateDesign } from "../shared/bre470-calc.ts";
+import { example } from "../client/src/trial/brief.ts";
+import { observed, quantities } from "../client/src/desk/comparison.ts";
 
 const app = express();
 app.use(express.static("dist/trial"));
@@ -109,7 +112,7 @@ try {
     await click("Read enquiry");
     await page.getByRole("alert").waitFor();
     const upload = async path =>
-      page.locator('input[type="file"]').setInputFiles(path);
+      page.locator('input[type="file"]:visible').setInputFiles(path);
     await upload(file);
     await page.locator(".working").waitFor();
     assert.match(await page.locator(".working").innerText(), /300 mm/);
@@ -176,6 +179,43 @@ try {
       assert.equal(downloaded.subarray(0, 2).toString(), "PK");
       assert.deepEqual(downloaded, await readFile(handover));
     } else assert.equal(await offer.count(), 0);
+    await click("Worked examples");
+    await check("desk-comparison-phone");
+    // Loopback the existing software fixture solely to test the UI and
+    // storage. It is NOT one of David's independent examples.
+    const input = example(false, false, false);
+    const result = calculateDesign(input);
+    assert.notEqual(result.status, "refuse");
+    await fill({
+      "example-source": "TEST Loopback only",
+      "example-preparedBy": "Synthetic",
+      "example-revision": "TEST",
+    });
+    for (const [k, v] of Object.entries(input)) {
+      if (k === "subgradeType" || k === "useReinforcement") continue;
+      if (typeof v === "boolean")
+        await field("example-" + k).selectOption(v ? "yes" : "no");
+      else await field("example-" + k).fill(String(v));
+    }
+    for (const k of quantities)
+      await field("expected-" + k).fill(String(observed(result, k)));
+    await click("Compare values");
+    await page.locator(".matrix").waitFor();
+    assert.equal(await page.locator(".matrix td.changed").count(), 0);
+    await check("desk-results-phone");
+    const saved = await save("Save comparison");
+    await field("expected-final").fill(String(observed(result, "governing")));
+    assert.equal(await page.locator(".matrix").count(), 0);
+    await click("Compare values");
+    assert.equal(await page.locator(".matrix td.changed").count(), 1);
+    await page.getByLabel("Load comparison JSON").setInputFiles(saved);
+    await click("Replace and recalculate");
+    assert.equal(await page.locator(".matrix td.changed").count(), 0);
+    await page.setViewportSize({ width: 1280, height: 855 });
+    await check("desk-comparison");
+    await click("Clear case");
+    await click("Confirm clear");
+    assert.equal(await field("expected-final").inputValue(), "");
     await click("Project review");
     await click("Close");
     await click("Try a sample");

@@ -351,3 +351,106 @@ body {
     font-size: 18pt;
   }
 }
+
+.desk .tabs {
+  flex-wrap: wrap;
+}
+.comparisons .case-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.case-grid button {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  text-align: left;
+  font-weight: 650;
+  border: 1px solid #99aebc;
+  border-radius: 7px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.case-grid small {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.case-grid button[aria-pressed="true"] {
+  background: #0b192c;
+  color: white;
+  border-color: #0b192c;
+}
+.case-grid button[aria-pressed="true"] small {
+  color: var(--gold);
+}
+.desk .comparisons .reader {
+  gap: 24px;
+}
+.desk .comparisons .controls {
+  padding: 24px;
+  gap: 16px;
+}
+.comparisons .record {
+  scroll-margin: 24px;
+  overflow-wrap: anywhere;
+}
+.matrix {
+  width: 100%;
+  overflow: auto;
+}
+.matrix table {
+  width: 100%;
+  min-width: 730px;
+  border-collapse: collapse;
+}
+.matrix :is(th, td) {
+  border-bottom: 1px solid #cad7e1;
+  padding: 14px 9px;
+  text-align: right;
+}
+.matrix tr > :first-child {
+  text-align: left;
+}
+.matrix thead {
+  background: #0b192c;
+  color: #fff;
+}
+.matrix td {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.matrix .changed {
+  background: #fff0d6;
+  color: #803800;
+  font-weight: 600;
+}
+@media (max-width: 940px) {
+  .desk .tabs,
+  .comparisons .case-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .desk .tabs button {
+    justify-content: center;
+  }
+}
+@media (max-width: 530px) {
+  .desk .comparisons .controls {
+    padding: 16px;
+  }
+  .comparisons .pair {
+    grid-template-columns: 100%;
+  }
+  .case-grid button {
+    padding: 11px 10px;
+    font-size: 0.95rem;
+  }
+  .comparisons .case-grid small {
+    font-size: 0.87rem;
+  }
+  .desk .tabs {
+    gap: 5px;
+  }
+}
