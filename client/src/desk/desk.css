@@ -1,0 +1,353 @@
+@import "../trial/trial.css";
+body {
+  background: #edf2f5;
+}
+.desk .wrap {
+  max-width: 1240px;
+}
+.desk header {
+  background: #0b192c;
+  color: #fff;
+  padding-block: 16px;
+}
+.desk header a {
+  font-weight: 550;
+  color: var(--gold);
+}
+.identity {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 650;
+  font-size: 1.08rem;
+}
+.identity img {
+  border-radius: 4px;
+  margin-right: 8px;
+}
+.identity span {
+  color: #dde8ef;
+  font-weight: 450;
+}
+.desk main {
+  padding-top: 46px;
+}
+.desk h1 {
+  font-size: clamp(2.1rem, 4vw, 3.65rem);
+  outline: none;
+}
+.desk h2 {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.tabs {
+  display: flex;
+  gap: 26px;
+  border-bottom: 1px solid #bfccd4;
+  margin: 22px 0 30px;
+}
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 8px;
+  border-bottom: 4px solid transparent;
+  font-weight: 650;
+  color: var(--slate);
+}
+.tabs button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: #c67b0a;
+}
+.tabs button:hover {
+  background: #e1eaef;
+}
+.reader {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: clamp(20px, 4vw, 56px);
+  overflow-wrap: anywhere;
+}
+.instructions,
+.reader .controls,
+.working,
+.resources,
+.desk-fields label,
+.desk .instructions label,
+.record,
+.inspection > div {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  min-width: 0;
+}
+.instructions {
+  padding: 24px 0;
+}
+.instructions h3 {
+  margin-top: 12px;
+}
+.instructions .kicker {
+  margin: 0;
+}
+.instructions p,
+.instructions li {
+  color: var(--slate);
+}
+.instructions a {
+  color: var(--teal);
+  font-weight: 600;
+}
+.desk .controls {
+  padding: clamp(20px, 2.7vw, 38px);
+}
+.desk .controls h2,
+.record h2,
+.working .row {
+  margin-bottom: 4px;
+}
+.desk .controls input[type="file"] {
+  background: #f5f8fa;
+  padding: 14px 12px;
+  cursor: pointer;
+  font-size: 1rem;
+  max-width: 100%;
+}
+.desk .file input::file-selector-button {
+  font: inherit;
+  color: white;
+  background: var(--navy);
+  border: 0;
+  border-radius: 4px;
+  padding: 7px 10px;
+  cursor: pointer;
+  margin-right: 10px;
+}
+.desk .btn:disabled {
+  background: #dce5ea;
+  color: #495a68;
+  cursor: default;
+}
+.desk textarea {
+  resize: vertical;
+  min-height: 118px;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.desk footer {
+  padding: 36px 0;
+  background: none;
+  color: var(--slate);
+}
+.desk .working {
+  gap: 24px;
+}
+.working .row {
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.working .tag {
+  font: 0.9rem/1.6 var(--mono);
+  color: var(--teal);
+  text-transform: uppercase;
+}
+.working h2 {
+  margin-block: 7px;
+}
+.working .reader {
+  grid-template-columns: minmax(0, 41fr) minmax(0, 59fr);
+  gap: 21px;
+}
+.working pre,
+.resources pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font: 0.91rem/1.68 var(--mono);
+  color: #143345;
+  max-height: 515px;
+  overflow: auto;
+}
+.working .reader .controls {
+  padding: 24px;
+}
+.record {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 30px;
+  background: white;
+}
+.record .row {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
+}
+.record .row strong {
+  color: var(--teal);
+}
+.desk-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+.desk-fields label,
+.desk .instructions label {
+  font-weight: 650;
+  gap: 9px;
+}
+.desk-fields label span {
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--slate);
+}
+.desk-fields textarea {
+  margin-top: auto;
+}
+.inspection {
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+}
+.inspection summary {
+  font-weight: 650;
+  min-height: 42px;
+  padding: 10px 0;
+}
+.inspection > div {
+  border-top: 1px solid var(--line);
+  gap: 5px;
+  padding-block: 12px;
+}
+.inspection small {
+  color: var(--teal);
+  font-size: 0.92rem;
+}
+.resources {
+  gap: 20px;
+}
+.resources .row {
+  flex-wrap: wrap;
+}
+.resources pre {
+  max-height: none;
+  font:
+    400 1rem/1.55 Instrument,
+    Arial,
+    sans-serif;
+}
+.resources ul {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.resources li {
+  margin-bottom: 12px;
+}
+.resources .address {
+  background: #fff;
+  border-left: 4px solid var(--gold);
+  padding: 21px;
+  border-radius: 4px;
+}
+.address p {
+  margin: 7px 0;
+}
+.print-only {
+  display: none;
+}
+@media (max-width: 870px) {
+  .desk .reader,
+  .desk-fields {
+    grid-template-columns: 100%;
+  }
+  .desk .identity span {
+    display: none;
+  }
+  .desk .tabs {
+    gap: 12px;
+  }
+  .desk .actions {
+    gap: 9px;
+  }
+  .desk .working {
+    overflow-wrap: anywhere;
+  }
+  .resources .instructions {
+    padding-top: 0;
+  }
+  .record {
+    padding: 20px;
+  }
+  .desk .tabs button {
+    font-size: 0.96rem;
+  }
+  .desk .reader {
+    gap: 15px;
+  }
+  .working pre {
+    max-height: 300px;
+  }
+}
+@media (max-width: 600px) {
+  .desk header a {
+    font-size: 0.94rem;
+  }
+  .desk header .wrap {
+    gap: 8px;
+  }
+  .desk main {
+    padding-top: 30px;
+  }
+  .desk .identity {
+    gap: 5px;
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+  .desk .identity img {
+    width: 38px;
+    height: 38px;
+  }
+  .desk .tabs {
+    gap: 5px;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+  }
+  .desk .tabs button {
+    font-size: 0.89rem;
+    padding: 10px 4px;
+    line-height: 1.4;
+    justify-content: center;
+  }
+  .tabs button svg {
+    display: none;
+  }
+  .desk .working .row,
+  .record .row {
+    align-items: flex-start;
+  }
+  .desk .controls {
+    padding: 16px;
+  }
+  .desk footer {
+    padding-bottom: 28px;
+    font-size: 0.94rem;
+  }
+  .desk .controls input[type="file"] {
+    padding: 10px 7px;
+  }
+  .desk .actions .btn {
+    padding-inline: 14px;
+    font-size: 0.96rem;
+  }
+}
+@media print {
+  .desk > header,
+  .desk > main,
+  .desk > footer {
+    display: none;
+  }
+  .desk .print-only {
+    display: block;
+    font-size: 18pt;
+  }
+}

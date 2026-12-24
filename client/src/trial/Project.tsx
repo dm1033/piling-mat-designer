@@ -8,11 +8,7 @@ import {
   Info as InfoIcon,
 } from "lucide-react";
 import { PILING_RIGS, getRigById, rigProvenance } from "@shared/rig-database";
-import {
-  calculateDesign,
-  validateInputs,
-  type Refusal,
-} from "@shared/bre470-calc";
+import { calculateDesign, validateInputs } from "@shared/bre470-calc";
 import { PRELIMINARY } from "@shared/review";
 import { CONTACT, PRICE, CONSULTANCY, QUOTE_URL } from "@shared/service";
 import {
