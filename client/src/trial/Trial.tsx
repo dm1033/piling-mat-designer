@@ -595,6 +595,13 @@ export function Trial({
                 </a>
               </div>
             </div>
+            {initial !== "home" && (
+              <h2 className="for-readers">
+                {project
+                  ? "Project information and enquiry"
+                  : "Sample inputs and results"}
+              </h2>
+            )}
             <div hidden={project}>
               <Demo />
             </div>

@@ -55,7 +55,9 @@ export function render(
     '<meta name="description" content="' +
     description +
     '"><meta name="theme-color" content="#0B192C"><meta name="referrer" content="no-referrer">' +
-    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\">" +
+    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data:; connect-src " +
+    origin +
+    "/robots.txt; object-src 'none'; base-uri 'none'; form-action 'none'\">" +
     '<link rel="canonical" href="' +
     url +
     '"><link rel="icon" href="/brand/logo.webp"><meta property="og:type" content="website"><meta property="og:url" content="' +
