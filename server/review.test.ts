@@ -49,7 +49,7 @@ describe("review state machine", () => {
   it("never describes payment as issue", () => {
     const row = {
       reviewState: "PAID_AWAITING_REVIEW",
-      amountPence: 29999,
+      amountPence: 30000,
       customerEmail: "test@example.test",
       certificateRef: "BRE470-TEST",
     } as Design;

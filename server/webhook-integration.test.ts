@@ -35,7 +35,7 @@ const row = {
   paymentStatus: "pending",
   stripeSessionId: "cs_test_session",
   currency: "gbp",
-  amountPence: 29999,
+  amountPence: 30000,
 };
 const session = {
   id: row.stripeSessionId,
@@ -44,8 +44,8 @@ const session = {
   status: "complete",
   mode: "payment",
   currency: "gbp",
-  amount_subtotal: 29999,
-  amount_total: 29999,
+  amount_subtotal: 30000,
+  amount_total: 30000,
   customer_details: { email: "buyer@example.test" },
   livemode: false,
   client_reference_id: "3",
@@ -106,9 +106,9 @@ async function post(
 
 describe("Checkout webhook on the real raw-body route", () => {
   it("prices a design in GBP pence", () => {
-    expect(PRODUCT.priceGBP).toBe(29999);
+    expect(PRODUCT.priceGBP).toBe(30000);
     expect(PRODUCT.currency).toBe("gbp");
-    expect(formatPrice(29999)).toBe("£299.99");
+    expect(formatPrice(30000)).toBe("£300.00");
     expect(formatPrice(0)).toBe("£0.00");
   });
   it("fails closed if the secret is missing", async () => {
@@ -145,7 +145,7 @@ describe("Checkout webhook on the real raw-body route", () => {
       row,
       session.payment_intent,
       "buyer@example.test",
-      29999
+      30000
     );
   });
   it.each([
@@ -166,6 +166,21 @@ describe("Checkout webhook on the real raw-body route", () => {
     expect(await post(change)).toBe(500);
     expect(db.markDesignPaid).not.toHaveBeenCalled();
   });
+  it("honours an old checkout only against that order's terms and amount", async () => {
+    const legacy = { amount_subtotal: 29999, amount_total: 29999 };
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect(await post(legacy)).toBe(500);
+    expect(db.markDesignPaid).not.toHaveBeenCalled();
+    const previous = { ...row, amountPence: 29999, termsVersion: "2026-12-21" };
+    vi.mocked(db.getDesignBySessionId).mockResolvedValue(previous as any);
+    expect(await post(legacy)).toBe(200);
+    expect(db.markDesignPaid).toHaveBeenCalledWith(
+      previous,
+      session.payment_intent,
+      "buyer@example.test",
+      29999
+    );
+  });
   it("ignores unrelated checkouts", async () => {
     expect(await post({ metadata: {} })).toBe(200);
     expect(db.markDesignPaid).not.toHaveBeenCalled();
@@ -173,7 +188,7 @@ describe("Checkout webhook on the real raw-body route", () => {
   it("records the actual charge after a Stripe discount", async () => {
     expect(
       await post({
-        amount_total: 28999,
+        amount_total: 29000,
         total_details: { amount_discount: 1000 },
       })
     ).toBe(200);
@@ -181,7 +196,7 @@ describe("Checkout webhook on the real raw-body route", () => {
       row,
       session.payment_intent,
       "buyer@example.test",
-      28999
+      29000
     );
   });
   it("keeps CPD and review purchases separate", async () => {

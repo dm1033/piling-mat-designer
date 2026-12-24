@@ -50,7 +50,7 @@ const fixture = createServer((req, res) => {
         id: url.pathname.split("/").pop(),
         currency: "gbp",
         livemode: false,
-        amount_received: 29999,
+        amount_received: 30000,
         status: "succeeded",
         latest_charge: {
           paid: true,
@@ -198,7 +198,7 @@ async function buy(startChoice: StartChoice = "business") {
   const first = await caller.design.createCheckout(input);
   const retry = await caller.design.createCheckout(input);
   expect(retry).toEqual(first);
-  expect(checkout.get("line_items[0][price_data][unit_amount]")).toBe("29999");
+  expect(checkout.get("line_items[0][price_data][unit_amount]")).toBe("30000");
   expect(checkout.get("metadata[certificate_ref]")).toBe(first.certificateRef);
   expect(checkout.get("success_url")).toMatch(/^http:\/\/127\.0\.0\.1:3000\//);
   const { designId } = first;
@@ -209,8 +209,8 @@ async function buy(startChoice: StartChoice = "business") {
     id: sessionId,
     payment_intent: "pi_" + randomUUID(),
     currency: "gbp",
-    amount_total: 29999,
-    amount_subtotal: 29999,
+    amount_total: 30000,
+    amount_subtotal: 30000,
     mode: "payment",
     payment_status: "paid",
     status: "complete",
@@ -381,7 +381,7 @@ it("rejects and refunds the original charge exactly once", async () => {
   expect(refundCalls).toBe(1);
   expect(refusal).toMatchObject({
     payment_intent: session.payment_intent,
-    amount: 29999,
+    amount: 30000,
   });
   expect(await webhook("refund.updated", refusal)).toBe(200);
   expect(await pay()).toBe(200);

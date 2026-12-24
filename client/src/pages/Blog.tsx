@@ -87,7 +87,7 @@ export default function Blog() {
             Ready to Design Your Working Platform?
           </h2>
           <p className="text-primary-foreground/80 text-lg mb-6 max-w-2xl mx-auto">
-            Try the preliminary calculation free. Submit for engineering review for £299.99. A pack can only be issued after a named review.
+            Try the preliminary calculation free. Submit for engineering review for £300.00. A pack can only be issued after a named review.
           </p>
           <Button asChild
               size="lg"

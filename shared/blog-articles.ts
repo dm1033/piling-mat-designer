@@ -85,7 +85,7 @@ An issued pack identifies its reviewer, date and revision. Pass that revision an
   },
   {
     slug: "piling-mat-design-calculator",
-    title: "What the £299.99 review covers",
+    title: "What the £300.00 review covers",
     metaTitle: "Piling mat calculator fees and engineering review",
     metaDescription:
       "The preliminary calculation is free. Find out when to pay for review, how to respond to questions and when a pack can be issued.",
@@ -102,7 +102,7 @@ An issued pack identifies its reviewer, date and revision. Pass that revision an
         heading: "Before paying",
         content: `Use the preliminary calculator to examine the proposed inputs. Compare configurations only where you have relevant supplier data. There is no charge for running a calculation.
 
-The review fee is £299.99 per submission. Ask for a separate quote if you need assistance preparing a brief or assessing conditions beyond the calculator’s scope.`,
+The review fee is £300.00 per submission. Ask for a separate quote if you need assistance preparing a brief or assessing conditions beyond the calculator’s scope.`,
       },
       {
         heading: "After payment",

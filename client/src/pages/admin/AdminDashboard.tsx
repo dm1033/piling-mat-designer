@@ -129,7 +129,7 @@ export default function AdminDashboard() {
             </div>
             <div>
               <span className="text-muted-foreground">Price</span>{" "}
-              <span className="font-medium">£299.99 per submission</span>
+              <span className="font-medium">£300.00 per submission</span>
             </div>
             <div>
               <span className="text-muted-foreground">Lead reviewer</span>{" "}

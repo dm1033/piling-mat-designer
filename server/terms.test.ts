@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
 import { earliestReview } from "./terms";
 import {
@@ -38,7 +39,7 @@ describe("Review start and the durable copy of the terms", () => {
         REFUND,
         TIMING,
         "Model cancellation notice",
-        "£299.99",
+        "£300.00",
       ])
         expect(text).toContain(line);
       expect(text.includes(earlyRequest)).toBe(choice === "consumer_now");
@@ -51,3 +52,25 @@ describe("Review start and the durable copy of the terms", () => {
     );
   });
 });
+
+it.each(startChoices)(
+  "preserves the exact December 21 receipt for %s",
+  choice => {
+    const expected = {
+      business:
+        "51fffd8562bca8ed5199c08d0edd9ec1140311283136db7486c2b2764a46b7c7",
+      consumer_now:
+        "656566dd2a8be9a1647e12ff72676522d3247e03b52f20fb2694e0deaaf75a56",
+      consumer_later:
+        "07673c1647f85fd8afa6decbfe2d01d18d27a78fd2a5e32d367cbc8c5f0d9651",
+    };
+    const historic = receiptTerms("2026-12-21", choice);
+    expect(createHash("sha256").update(historic).digest("hex")).toBe(
+      expected[choice]
+    );
+    expect(historic).toContain("£299.99");
+    expect(receiptTerms(TERMS_VERSION, choice)).toContain(
+      "inspection and test plan"
+    );
+  }
+);

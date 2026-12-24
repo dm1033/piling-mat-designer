@@ -53,7 +53,7 @@ export default function ForContractors({
       </div>
       <div className="max-w-5xl mx-auto px-6 py-12 space-y-8">
         <section className="space-y-4">
-          <h2 className="text-2xl font-bold">Engineering review for £299.99</h2>
+          <h2 className="text-2xl font-bold">Engineering review for £300.00</h2>
           <p>{REVIEW_NOTICE}</p>
           <p>
             Use the{" "}
