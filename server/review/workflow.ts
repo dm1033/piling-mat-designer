@@ -20,6 +20,7 @@ import {
 import { deliverPending } from "./mail";
 import { conflict, database, locked, record } from "./store";
 import { canTransition } from "../../shared/review";
+import { packSchema, recordReview } from "./project-record";
 import { requestRefund } from "./refund";
 
 const note = z.string().trim().min(1).max(3000);
@@ -33,6 +34,7 @@ export const reviewerAction = z.discriminatedUnion("action", [
   z.object({
     ...target,
     action: z.literal("approve"),
+    pack: packSchema.optional(),
     note,
     revision: z
       .string()
@@ -167,7 +169,11 @@ export async function act(actor: User, input: z.infer<typeof reviewerAction>) {
           reviewerName: reviewerName(),
           reviewedAt: new Date(Math.floor(Date.now() / 1000) * 1000),
           revision: input.revision,
-          reviewNotes: input.note,
+          reviewNotes: recordReview(
+            current.termsVersion,
+            input.note,
+            input.pack
+          ),
         };
         return record(tx, current, {
           ...by,

@@ -1,5 +1,22 @@
 /** Rendering is private to the atomic issue operation. All subsequent reads use archived bytes. */
-import { auditValue, type DesignResult } from "../shared/bre470-calc";
+import {
+  platformSheet,
+  sheetWidth,
+  sheetHeight,
+  type View,
+} from "../shared/platform-sheet";
+import {
+  packFields,
+  inspectionStages,
+  type PackKey,
+  type PackRecord,
+} from "../shared/project-pack";
+import { readProjectPack } from "./review/project-record";
+import {
+  auditValue,
+  type DesignResult,
+  type DesignInputs,
+} from "../shared/bre470-calc";
 import { assertIssued, assertCurrentCalculation } from "./review/integrity";
 import {
   GROUND_NOTICE,
@@ -42,7 +59,8 @@ function formatDateGB(d: Date | string | null | undefined): string {
 export async function generateDesignPackPdf(design: Design): Promise<Buffer> {
   assertIssued(design);
   assertCurrentCalculation(design);
-  const inputs = (design.calculationInputs || {}) as any;
+  const inputs = design.calculationInputs as DesignInputs;
+  const pack = readProjectPack(design.termsVersion, design.reviewNotes);
   const result = design.calculationResult as DesignResult;
   const issuedDate = formatDateGB(design.certificateIssuedAt);
 
@@ -58,12 +76,13 @@ export async function generateDesignPackPdf(design: Design): Promise<Buffer> {
     doc.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  coverPage(doc, design, issuedDate);
+  coverPage(doc, design, issuedDate, !!pack);
   certificatePages(doc, design, inputs, result, issuedDate);
   calculationPages(doc, result);
   drawingPages(doc, design, inputs, result, issuedDate);
-  riskAssessmentPages(doc, design, inputs, result, issuedDate);
-  notesPage(doc);
+  if (pack) projectPages(doc, design, pack);
+  else riskAssessmentPages(doc, design, inputs, result, issuedDate);
+  notesPage(doc, !!pack);
 
   addFooters(doc, design, issuedDate);
   doc.end();
@@ -193,7 +212,12 @@ function sanitizePdfText(value: unknown): string {
 
 // ─── 1. Cover ───────────────────────────────────────────────────────────
 
-function coverPage(doc: Doc, design: Design, issuedDate: string) {
+function coverPage(
+  doc: Doc,
+  design: Design,
+  issuedDate: string,
+  hasPack: boolean
+) {
   doc.rect(0, 0, A4[0], 10).fill(ACCENT);
   doc.y = 140;
   doc
@@ -240,7 +264,12 @@ function coverPage(doc: Doc, design: Design, issuedDate: string) {
         "Check certificate and review record",
         "Full calculation audit trail",
         "Drawings — platform cross-section and plan",
-        "Working platform risk assessment",
+        ...(hasPack
+          ? [
+              "Risk assessment and method statement (RAMS)",
+              "Inspection and test plan (ITP)",
+            ]
+          : ["Working platform risk assessment"]),
         "Notes, limitations and inspection requirements",
       ],
       { bulletRadius: 1.5, textIndent: 14 }
@@ -576,269 +605,227 @@ function titleBlock(
   });
 }
 
+// Both the browser and the pack render the same geometry. The title block is
+// added only inside the guarded issue operation.
+function drawView(
+  doc: Doc,
+  input: DesignInputs,
+  view: View,
+  thickness: number,
+  top: number
+) {
+  const scale = CONTENT_W / sheetWidth;
+  doc.save().translate(MARGIN, top).scale(scale);
+  doc
+    .rect(0, 0, sheetWidth, sheetHeight)
+    .strokeColor("#92a7b5")
+    .lineWidth(1.25)
+    .stroke();
+  for (const mark of platformSheet(input, view, thickness)) {
+    if (mark.kind === "path") {
+      doc.save().lineWidth(mark.width).strokeColor(mark.stroke);
+      if (mark.dash) doc.dash(mark.dash[0], { space: mark.dash[1] });
+      doc.path(mark.d);
+      if (mark.fill) doc.fillAndStroke(mark.fill, mark.stroke);
+      else doc.stroke();
+      doc.restore();
+    } else {
+      doc
+        .font(mark.bold ? "Helvetica-Bold" : "Helvetica")
+        .fillColor(mark.ink)
+        .fontSize(mark.size);
+      const available =
+        mark.align === "middle"
+          ? 2 * Math.min(mark.x - 6, sheetWidth - mark.x - 6)
+          : mark.align === "end"
+            ? mark.x - 8
+            : sheetWidth - mark.x - 8;
+      const label = mark.value;
+      if (doc.widthOfString(label) > available) {
+        const font = (mark.size * available) / doc.widthOfString(label);
+        if (font < 12)
+          throw new Error("Reconcile dimensions before issuing this drawing.");
+        doc.fontSize(font);
+      }
+      const dx =
+        mark.align === "middle"
+          ? doc.widthOfString(label) / 2
+          : mark.align === "end"
+            ? doc.widthOfString(label)
+            : 0;
+      doc.text(label, mark.x - dx, mark.y, {
+        lineBreak: false,
+        baseline: "alphabetic",
+      });
+    }
+  }
+  doc.restore();
+  doc.x = MARGIN;
+  doc.y = top + scale * sheetHeight + 16;
+}
+
 function drawingPages(
   doc: Doc,
   design: Design,
-  inputs: any,
-  result: any,
+  inputs: DesignInputs,
+  result: DesignResult,
   issuedDate: string
 ) {
-  const thicknessMm = result?.designThicknessMm || 0;
-  const W = Number(inputs.W);
-  const L1 = Number(inputs.L1);
-
-  // ── Drawing 01: Cross-section ──
+  const d = result.designThicknessMm;
   doc.addPage();
   sectionHeading(doc, "3. Drawings");
-  subHeading(
-    doc,
-    `Drawing 01 — Platform cross-section (thickness ${thicknessMm} mm)`
-  );
-
-  const cx = MARGIN,
-    cw = CONTENT_W;
-  const topY = doc.y + 60;
-  const platformH = 90;
-  const subgradeH = 60;
-  const trackW = 90;
-  const trackX1 = cx + cw / 2 - 140 - trackW / 2;
-  const trackX2 = cx + cw / 2 + 140 - trackW / 2;
-
-  // Track shoes + load arrows
-  for (const tx of [trackX1, trackX2]) {
-    doc.rect(tx, topY, trackW, 16).fillAndStroke("#e5e7eb", INK);
-    for (let i = 0; i < 3; i++) {
-      const ax = tx + 15 + i * 30;
-      doc
-        .moveTo(ax, topY - 26)
-        .lineTo(ax, topY - 4)
-        .lineWidth(1)
-        .strokeColor(INK)
-        .stroke();
-      doc
-        .moveTo(ax - 3, topY - 9)
-        .lineTo(ax, topY - 3)
-        .lineTo(ax + 3, topY - 9)
-        .stroke();
-    }
-  }
-  doc.font("Helvetica").fontSize(7.5).fillColor(INK);
-  doc.text(
-    `Track load q1k = ${inputs?.q1k} kPa / q2k = ${inputs?.q2k} kPa`,
-    cx,
-    topY - 42,
-    { width: cw, align: "center" }
-  );
-  doc.text(`Track width W = ${W} m`, trackX1 - 20, topY + 4, {
-    width: trackW + 40,
-    align: "center",
-  });
-
-  // Platform layer
-  const platY = topY + 16;
-  doc.rect(cx, platY, cw, platformH).fillAndStroke("#fef3c7", INK);
-  // granular fill dots
-  doc.fillColor("#b45309");
-  for (let i = 0; i < 120; i++) {
-    const px = cx + ((i * 37) % cw);
-    const py = platY + 6 + ((i * 23) % (platformH - 12));
-    doc.circle(px, py, 0.8).fill();
-  }
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(9)
-    .fillColor(INK)
-    .text(
-      `WELL-GRADED GRANULAR PLATFORM — phi'p = ${inputs?.phiPlatform} deg, gamma p = ${inputs?.gammaPlatform} kN/m3`,
-      cx,
-      platY + platformH / 2 - 12,
-      { width: cw, align: "center" }
-    );
+  drawView(doc, inputs, "section", d, 94);
+  subHeading(doc, "Section schedule");
+  detailTable(doc, [
+    ["Working platform D", d + " mm"],
+    ["Track width W", inputs.W + " m"],
+    ["Subgrade", inputs.subgradeType === "cohesive" ? "Cohesive" : "Granular"],
+    [
+      "Material",
+      inputs.phiPlatform + " deg / " + inputs.gammaPlatform + " kN/m3",
+    ],
+    [
+      "Reinforcement",
+      inputs.useReinforcement ? "Tult " + inputs.Tult + " kN/m" : "None",
+    ],
+  ]);
   doc
     .font("Helvetica")
-    .fontSize(8)
-    .text(
-      "Compacted in layers not exceeding 250 mm",
-      cx,
-      platY + platformH / 2 + 2,
-      { width: cw, align: "center" }
-    );
-
-  // Geogrid — label sits above the dashed line, inside the platform layer
-  if (inputs?.useReinforcement) {
-    const gy = platY + platformH - 10;
-    doc
-      .moveTo(cx + 8, gy)
-      .lineTo(cx + cw - 8, gy)
-      .lineWidth(1.5)
-      .strokeColor("#15803d")
-      .dash(6, { space: 3 })
-      .stroke()
-      .undash();
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(7.5)
-      .fillColor("#15803d")
-      .text(
-        `GEOSYNTHETIC REINFORCEMENT — Tult = ${inputs?.Tult ?? "—"} kN/m (300 mm min laps)`,
-        cx,
-        gy - 12,
-        { width: cw, align: "center" }
-      );
-  }
-
-  // Subgrade
-  const subY = platY + platformH;
-  doc.rect(cx, subY, cw, subgradeH).fillAndStroke("#f3f4f6", INK);
-  doc.strokeColor(GREY).lineWidth(0.5);
-  for (let i = 0; i < 22; i++) {
-    const hx = cx + 10 + i * (cw / 22);
-    doc
-      .moveTo(hx, subY + subgradeH - 6)
-      .lineTo(hx + 10, subY + 6)
-      .stroke();
-  }
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(9)
+    .fontSize(10)
     .fillColor(INK)
     .text(
-      inputs?.subgradeType === "cohesive"
-        ? `COHESIVE SUBGRADE — cu = ${inputs?.cu} kPa`
-        : `GRANULAR SUBGRADE — phi' = ${inputs?.phiSubgrade} deg, gamma' = ${inputs?.gammaSubgrade} kN/m3${inputs?.waterTableNear ? "  (high water table)" : ""}`,
-      cx,
-      subY + subgradeH / 2 - 5,
-      { width: cw, align: "center" }
+      "Dimensions as labelled. This section describes the design build-up. Read it with the controlled site plan, material specification and project method. The breaks omit the site boundary.",
+      MARGIN,
+      doc.y + 10,
+      { width: CONTENT_W, lineGap: 3 }
     );
-
-  // Thickness dimension line
-  const dimX = cx + cw + -14;
-  doc
-    .moveTo(dimX, platY)
-    .lineTo(dimX, subY)
-    .lineWidth(1)
-    .strokeColor(ACCENT)
-    .stroke();
-  doc
-    .moveTo(dimX - 4, platY)
-    .lineTo(dimX + 4, platY)
-    .stroke();
-  doc
-    .moveTo(dimX - 4, subY)
-    .lineTo(dimX + 4, subY)
-    .stroke();
-  doc.save().rotate(-90, { origin: [dimX, (platY + subY) / 2] });
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(9)
-    .fillColor(ACCENT)
-    .text(`${thicknessMm} mm`, dimX - 30, (platY + subY) / 2 - 16, {
-      width: 60,
-      align: "center",
-    });
-  doc.restore();
-
-  doc.x = MARGIN;
-  doc.y = subY + subgradeH + 16;
-  doc
-    .font("Helvetica")
-    .fontSize(8)
-    .fillColor(GREY)
-    .list(
-      [
-        `Platform thickness ${thicknessMm} mm minimum, maintained across the full working area.`,
-        "Platform to extend at least 2 m (or one platform thickness if greater) beyond the plant footprint in all working positions.",
-        "Proof-roll subgrade and remove soft spots before placing platform material.",
-      ],
-      { bulletRadius: 1.2, textIndent: 12 }
-    );
-  titleBlock(doc, design, issuedDate, "Working Platform Cross-Section", "D01");
-
-  // ── Drawing 02: Plan ──
+  titleBlock(doc, design, issuedDate, "Working platform section", "D01");
   doc.addPage();
-  subHeading(doc, "Drawing 02 — Platform plan and rig footprint");
-  const planY = doc.y + 24;
-  const planH = 330;
-  const platW2 = CONTENT_W - 60;
-  const px0 = MARGIN + 30;
-
-  // Platform extent
-  doc
-    .rect(px0, planY, platW2, planH)
-    .lineWidth(1.5)
-    .fillAndStroke("#fffbeb", INK);
-  doc
-    .font("Helvetica")
-    .fontSize(7.5)
-    .fillColor(GREY)
-    .text("WORKING PLATFORM EXTENT", px0 + 6, planY + 6);
-
-  // Rig track footprint (two tracks centred)
-  const scale = Math.min((planH - 120) / Math.max(L1, 1), 60);
-  const tLen = Math.max(L1 * scale, 80);
-  const tW = Math.max(W * scale, 22);
-  const gap = Math.max(tW * 2.2, 60);
-  const cxp = px0 + platW2 / 2;
-  const cyp = planY + planH / 2;
-  for (const off of [-gap / 2 - tW / 2, gap / 2 - tW / 2]) {
-    doc
-      .rect(cxp + off, cyp - tLen / 2, tW, tLen)
-      .lineWidth(1)
-      .fillAndStroke("#e5e7eb", INK);
-  }
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(8)
-    .fillColor(INK)
-    .text("PILING RIG TRACKS", cxp - 60, cyp - 5, {
-      width: 120,
-      align: "center",
-    });
-  doc
-    .font("Helvetica")
-    .fontSize(7)
-    .fillColor(GREY)
-    .text(`L1 = ${L1} m`, cxp + gap / 2 + tW / 2 + 6, cyp - 4);
-  doc.text(`W = ${W} m`, cxp - gap / 2 - tW / 2 - 4, cyp - tLen / 2 - 12, {
-    width: tW + 8,
-    align: "center",
-  });
-
-  // 2 m margin annotation
-  doc.lineWidth(0.75).strokeColor(ACCENT).dash(4, { space: 3 });
-  doc
-    .rect(px0 + 24, planY + 24, platW2 - 48, planH - 48)
-    .stroke()
-    .undash();
-  doc
-    .font("Helvetica")
-    .fontSize(7)
-    .fillColor(ACCENT)
-    .text(
-      "Plant working zone — platform extends min. 2 m (or 1 x platform thickness) beyond tracks in all positions",
-      px0 + 30,
-      planY + planH - 40,
-      { width: platW2 - 60 }
-    );
-
-  doc.x = MARGIN;
-  doc.y = planY + planH + 14;
-  doc
-    .font("Helvetica")
-    .fontSize(8)
-    .fillColor(GREY)
-    .list(
-      [
-        "Platform extent to be physically demarcated on site; edges protected from over-run.",
-        "No excavation within the zone of influence of the platform without designer review.",
-        `Design valid for track pressures up to q1k = ${inputs?.q1k} kPa / q2k = ${inputs?.q2k} kPa. Any other rig requires a design check.`,
-      ],
-      { bulletRadius: 1.2, textIndent: 12 }
-    );
-  titleBlock(doc, design, issuedDate, "Working Platform Plan", "D02");
+  sectionHeading(doc, "3. Drawings / Effective contact plans");
+  drawView(doc, inputs, "case1", d, 95);
+  drawView(doc, inputs, "case2", d, 374);
+  titleBlock(doc, design, issuedDate, "Effective track load cases", "D02");
 }
 
-// ─── 5. Risk assessment ─────────────────────────────────────────────────
+function projectPages(doc: Doc, design: Design, pack: PackRecord) {
+  const start = (title: string) => {
+    doc.addPage();
+    sectionHeading(doc, title);
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(9)
+      .fillColor(INK)
+      .text(
+        [
+          design.projectName,
+          design.siteLocation,
+          design.certificateRef,
+          "Rev " + design.revision,
+        ]
+          .filter(Boolean)
+          .join("  /  "),
+        MARGIN,
+        doc.y,
+        { width: CONTENT_W }
+      );
+    doc.moveDown(1.4);
+  };
+  function entry(k: PackKey) {
+    const [, title] = packFields.find(([key]) => k === key)!;
+    const body = sanitizePdfText(pack[k]);
+    const metrics = { width: CONTENT_W, lineGap: 2 };
+    const h = doc.font("Helvetica").fontSize(10).heightOfString(body, metrics);
+    ensureSpace(doc, Math.min(h + 51, 340));
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(11)
+      .fillColor(ACCENT)
+      .text(title, MARGIN, doc.y);
+    doc.moveDown(0.35);
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .fillColor(INK)
+      .text(body, MARGIN, doc.y, metrics);
+    doc.moveDown(1.2);
+  }
+  start("4. Risk assessment and method statement (RAMS)");
+  entry("evidence");
+  entry("extent");
+  entry("risks");
+  entry("method");
+  entry("stop");
+  ensureSpace(doc, 90);
+  doc
+    .font("Helvetica-Bold")
+    .fontSize(10)
+    .fillColor(INK)
+    .text("Contractor implementation");
+  doc
+    .font("Helvetica")
+    .fontSize(9.5)
+    .text(
+      "The contractor must review and adopt these arrangements for the actual work, confirm competent supervision, brief the team and retain the briefing record. Refer changes to the designer before proceeding.",
+      { width: CONTENT_W, lineGap: 2 }
+    );
+  start("5. Inspection and test plan (ITP)");
+  entry("testing");
+  entry("release");
+  ensureSpace(doc, 84);
+  doc
+    .font("Helvetica")
+    .fontSize(9.5)
+    .fillColor(INK)
+    .text(
+      "Record the responsible person, location, date, result, evidence reference and authority for release. Keep departures open until corrective work and reinspection are recorded. TWC means Temporary Works Coordinator.",
+      MARGIN,
+      doc.y,
+      { width: CONTENT_W, lineGap: 2 }
+    );
+  doc.moveDown(1);
+  const widths = [114, 224, CONTENT_W - 338];
+  const row = (values: string[], head = false) => {
+    const font = head ? "Helvetica-Bold" : "Helvetica";
+    doc.font(font).fontSize(9.25);
+    const h =
+      Math.max(
+        ...values.map((v, i) =>
+          doc.heightOfString(v, { width: widths[i] - 14, lineGap: 1.5 })
+        )
+      ) + 17;
+    if (doc.y + h > A4[1] - MARGIN - 28) {
+      start("5. Inspection and test plan / continued");
+      if (!head) heading();
+    }
+    const top = doc.y;
+    let x = MARGIN;
+    values.forEach((v, i) => {
+      doc
+        .rect(x, top, widths[i], h)
+        .lineWidth(0.5)
+        .fillAndStroke(head ? INK : i === 0 ? "#edf2f6" : "#ffffff", "#a5bac7");
+      doc
+        .fillColor(head ? "#ffffff" : INK)
+        .font(font)
+        .fontSize(9.25)
+        .text(v, x + 7, top + 8, { width: widths[i] - 14, lineGap: 1.5 });
+      x += widths[i];
+    });
+    doc.x = MARGIN;
+    doc.y = top + h;
+  };
+  const heading = () =>
+    row(["Stage / role", "Verification", "Record required"], true);
+  heading();
+  for (const [stage, role, scope, evidence] of inspectionStages)
+    row([stage + "\n" + role, scope, evidence]);
+  ensureSpace(doc, 78);
+  doc
+    .font("Helvetica-Bold")
+    .fontSize(9.5)
+    .fillColor(INK)
+    .text(PLATFORM_NOTICE, MARGIN, doc.y + 14, { width: CONTENT_W });
+}
 
 function riskAssessmentPages(
   doc: Doc,
@@ -958,9 +945,12 @@ function riskAssessmentPages(
 
 // ─── 6. Notes ───────────────────────────────────────────────────────────
 
-function notesPage(doc: Doc) {
+function notesPage(doc: Doc, hasPack: boolean) {
   doc.addPage();
-  sectionHeading(doc, "5. Notes, Limitations & Inspection Requirements");
+  sectionHeading(
+    doc,
+    (hasPack ? "6" : "5") + ". Notes, Limitations & Inspection Requirements"
+  );
   const notes: Array<[string, string]> = [
     [
       "Validity",

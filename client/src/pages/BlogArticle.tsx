@@ -134,7 +134,7 @@ export default function BlogArticle() {
                   Request engineering review
                 </h3>
                 <p className="text-muted-foreground mb-4 max-w-lg mx-auto">
-                  Calculate for free. The £299.99 fee submits your inputs for engineering review. The reviewer may ask for further information before issue.
+                  Calculate for free. The £300.00 fee submits your inputs for engineering review. The reviewer may ask for further information before issue.
                 </p>
                 <Button asChild size="lg" className="h-12 px-8 font-heading font-bold gap-2"><Link href="/calculator">
                     <Calculator className="w-5 h-5" />

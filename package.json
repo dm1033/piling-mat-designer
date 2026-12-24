@@ -16,7 +16,11 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:journey": "node ops/test-journey.mjs",
     "test:browser": "tsx ops/browser-check.mjs",
-    "db:push": "drizzle-kit generate && drizzle-kit migrate"
+    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "build:trial": "node ops/build-trial.mjs",
+    "test:trial": "node ops/trial-check.mjs",
+    "build:desk": "node ops/build-desk.mjs",
+    "test:desk": "tsx ops/desk-check.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",
@@ -109,6 +113,7 @@
     "playwright": "1.62.1",
     "postcss": "^8.4.47",
     "prettier": "^3.6.2",
+    "qrcode-generator": "2.0.4",
     "smtp-server": "3.23.0",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.19.1",

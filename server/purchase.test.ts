@@ -103,13 +103,13 @@ function createPublicContext(): TrpcContext {
 }
 
 describe("design.product (public)", () => {
-  it("returns product info with £299.99 price", async () => {
+  it("returns product info with £300.00 price", async () => {
     const caller = appRouter.createCaller(createPublicContext());
     const result = await caller.design.product();
 
     expect(result.name).toContain("BRE470");
-    expect(result.priceGBP).toBe(29999);
-    expect(result.priceFormatted).toBe("£299.99");
+    expect(result.priceGBP).toBe(30000);
+    expect(result.priceFormatted).toBe("£300.00");
   });
 
   it("returns certificate metadata with David Miller", async () => {
