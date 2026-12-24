@@ -170,7 +170,25 @@ try {
     [0, 0, ""]
   );
   assert.equal((await fetch(url + "/api/stripe/webhook")).status, 404);
-  assert.equal((await fetch(url + "/piling-mat-sample.pdf")).status, 200);
+  for (const name of ["piling-mat-sample.pdf", "piling-mat-drawing-a3.pdf"]) {
+    const res = await fetch(url + "/" + name);
+    assert.equal(res.status, 200);
+    assert.equal(
+      Buffer.from(await res.arrayBuffer())
+        .subarray(0, 5)
+        .toString(),
+      "%PDF-"
+    );
+    assert.ok((await page.locator('a[href="/' + name + '"]').count()) > 0);
+  }
+  for (const resource of [
+    "contractor-tracker.xlsx",
+    "launch-handover.zip",
+    "desk/",
+    "admin/",
+  ]) {
+    assert.equal((await fetch(url + "/" + resource)).status, 404);
+  }
   assert.equal((await (await fetch(url + "/healthz")).json()).checkout, false);
   assert.deepEqual(errors, []);
   assert.deepEqual(violations, []);

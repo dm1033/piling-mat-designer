@@ -1,6 +1,7 @@
 import {
   calculateDesign,
   ENGINE_VERSION,
+  LIMITS,
   type DesignInputs,
 } from "@shared/bre470-calc";
 import { CONTACT } from "@shared/service";
@@ -122,9 +123,35 @@ export function validInfo(info: Info) {
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.email.trim())
   );
 }
+// A scope refusal can arrive before the engine reaches the other fields.
+// Still require a complete enquiry when the case needs bespoke assessment.
+export function incompleteReason(form: CalculatorForm): string | undefined {
+  const p = readInputs(form);
+  if (
+    Object.values(p).some(
+      v => v === undefined || (typeof v === "number" && !Number.isFinite(v))
+    )
+  )
+    return "Complete all plant, ground and material inputs.";
+  if (
+    [
+      p.W,
+      p.L1,
+      p.L2,
+      p.q1k,
+      p.q2k,
+      ...(p.useReinforcement ? [p.Tult ?? NaN] : []),
+    ].some(v => !Number.isFinite(v) || v < LIMITS.positiveMinimum)
+  )
+    return "Check the positive dimensions, supplier pressures and any reinforcement strength.";
+  if (p.W > Math.min(p.L1, p.L2))
+    return "Check the width and both loaded lengths against the supplier sheet.";
+}
 export function describeBrief({ info, form, reference }: Brief) {
   if (!validInfo(info) || !/^PM-[0-9A-F]{12}$/.test(reference))
     throw new Error("Check your project and contact details.");
+  const missing = incompleteReason(form);
+  if (missing) throw new Error(missing);
   const result = calculateDesign(readInputs(form));
   if (result.status === "refuse" && result.code === "input")
     throw new Error(result.reason);

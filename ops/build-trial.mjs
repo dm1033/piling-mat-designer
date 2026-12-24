@@ -57,7 +57,7 @@ await build({
   entryPoints: ["ops/render-trial.tsx"],
   outfile: "node_modules/.cache/render-trial.mjs",
 });
-const { render, sample } = await import(
+const { render, sample, plot } = await import(
   "../node_modules/.cache/render-trial.mjs"
 );
 const emit = (name, body) => writeFile(out + "/" + name, body);
@@ -123,6 +123,29 @@ try {
     tagged: true,
   });
   await emit("piling-mat-sample.pdf", pdf);
+  const plotCSS = await readFile("client/src/trial/plot.css", "utf8");
+  await page.setContent(
+    '<!doctype html><html lang="en-GB"><meta charset="utf-8"><title>Effective track plans and section A–A | A3 sample</title><style>' +
+      plotCSS +
+      "</style><body>" +
+      plot() +
+      "</body></html>"
+  );
+  const overlap = await page.evaluate(() =>
+    Math.ceil(
+      document.querySelector("section p:last-child").getBoundingClientRect()
+        .bottom - document.querySelector("aside").getBoundingClientRect().top
+    )
+  );
+  if (overlap > -5) throw Error("Check A3 schedule clearance " + overlap);
+  await emit(
+    "piling-mat-drawing-a3.pdf",
+    await page.pdf({
+      preferCSSPageSize: true,
+      printBackground: true,
+      tagged: true,
+    })
+  );
   console.log(
     "Sample sheet clearances",
     room,

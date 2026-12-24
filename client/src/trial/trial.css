@@ -1669,3 +1669,26 @@ footer .wrap {
   overflow: hidden;
   white-space: nowrap;
 }
+
+.pack-downloads {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+  align-items: center;
+}
+.plot-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  padding: 10px;
+  min-height: 44px;
+}
+@media (max-width: 870px) {
+  .pack-downloads {
+    flex-direction: row;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}

@@ -22,6 +22,7 @@ import {
   describeBrief,
   blankInfo,
   infoLabels,
+  incompleteReason,
   mailDraft,
   reference,
   validInfo,
@@ -206,6 +207,8 @@ export function Project() {
     if (step === 1) {
       if (refuses && (result.code === "input" || widthError))
         return fail(result.reason);
+      const missing = incompleteReason(form);
+      if (missing) return fail(missing);
     }
     if (step === 2) {
       if (!consent || !validInfo(info))

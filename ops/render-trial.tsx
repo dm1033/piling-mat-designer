@@ -2,6 +2,8 @@ import { renderToString, renderToStaticMarkup } from "react-dom/server";
 import { Trial, faq } from "../client/src/trial/Trial";
 import { SampleDocument } from "../client/src/trial/Document";
 import { COMPANY, CONTACT, PRICE } from "@shared/service";
+import { SamplePlot } from "../client/src/trial/Plot";
+export const plot = () => renderToStaticMarkup(<SamplePlot />);
 export const sample = () => renderToStaticMarkup(<SampleDocument />);
 export function render(
   initial: "home" | "project" | "calculator",

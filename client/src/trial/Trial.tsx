@@ -333,14 +333,24 @@ function Pack() {
               load cases. David confirms the scope and fee before work starts.
             </p>
           </div>
-          <a
-            className="btn primary"
-            href={sampleFile}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Download /> View sample PDF
-          </a>
+          <div className="pack-downloads">
+            <a
+              className="btn primary"
+              href={sampleFile}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Download /> View sample PDF
+            </a>
+            <a
+              className="plot-link"
+              target="_blank"
+              rel="noreferrer"
+              href="/piling-mat-drawing-a3.pdf"
+            >
+              <DraftingCompass /> Open A3 drawing
+            </a>
+          </div>
         </div>
         <div className="pack-grid">
           <div className="panel-list">

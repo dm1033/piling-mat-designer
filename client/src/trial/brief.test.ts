@@ -86,6 +86,24 @@ describe("Local, unpaid enquiry", () => {
     expect(body).toContain("Bespoke assessment required");
     expect(importBrief(body)).toEqual(b);
   });
+  it("refuses incomplete or malformed data even after a scope refusal", () => {
+    const b = project();
+    b.form.slopePercent = "11";
+    const body = describeBrief(b);
+    for (const [field, value] of [
+      ["Pressure q2k (kPa): 190", "Pressure q2k (kPa): 0"],
+      ["Unusual loading: no", "Unusual loading: "],
+      ["Track width W (m): 0.7", "Track width W (m): 99"],
+    ]) {
+      expect(body).toContain(field);
+      expect(() => importBrief(body.replace(field, value))).toThrow();
+    }
+    b.form.useReinforcement = true;
+    expect(() => describeBrief(b)).toThrow();
+    b.form.Tult = "30";
+    b.form.subgradeType = "granular";
+    expect(() => describeBrief(b)).toThrow();
+  });
   it("does not derive load cases, site edges or thickness from the example", () => {
     const a = example(false, false, false);
     for (const view of ["section", "case1", "case2"] as const) {
