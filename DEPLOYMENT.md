@@ -31,6 +31,10 @@ pnpm test:journey
 
 The integration suite uses a local HTTP payment fixture, real Stripe SDK request encoding and webhook verification, Express and MySQL. It checks concurrent webhook retries and that payment never issues a PDF. It does not exercise a Stripe account. Run the browser checks against the latest build. Both need Chromium. The public checks use Poppler’s `pdftotext`. The full journey also needs OpenSSL and `TEST_DATABASE_URL`. It locally simulates the identity provider, hosted payments, object store and mail relay. It creates a temporary test certificate on disk for the child process and removes it on exit. Keep it off customer systems.
 
+## Public trial while the engineering checks are pending
+
+Use the [static trial runbook](docs/TRIAL.md) for the free demonstration and project enquiries. Publish only `dist/trial`. The separate owner desk needs account-level access controls on every file. Keep the order application offline until its checks are complete.
+
 ## Free calculator only
 
 For an isolated free deployment, set these server variables. Keep it separate from the provider sandbox and any service reconciling earlier payments.
@@ -75,6 +79,7 @@ Use the names-only `.env.example` as a checklist. Leave unused options unset. Th
 | `CHROMIUM_PATH` | Optional Chromium executable path for the browser checks, local journey and social cards. See [interface verification](docs/INTERFACE.md). |
 | `ANALYTICS_ENABLED` | Set to `0` to discard anonymous site counts. When enabled, the app stores only event and UTC day totals. Order and payment records are operational and always retained according to policy. |
 | `REVIEWER_NAME`, `LIVE_CHECKOUT_ENABLED` | Named reviewer and explicit gate for accepting live charges. See review setup below. |
+| `BR470_REFERENCE_DIR` | Optional local test input for independent examples. Never set it on the web server. See [the calculation handover](docs/CALCULATIONS.md). |
 | `DATABASE_URL` | MySQL connection URI. Require verified TLS on remote databases. Use a dedicated application user. |
 | `AUTH_PROVIDER`, `JWT_SECRET`, `OWNER_OPEN_ID` | `manus`, `oidc` or `disabled`. Supply a unique high-entropy signing secret of at least 32 characters. Owner is David’s exact provider identity, never an email suffix. Rotate the secret to revoke existing sessions. |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Route B. HTTPS discovery, confidential client, code grant with PKCE, nonce, state and openid/profile/email scopes. Register `PUBLIC_ORIGIN/api/oauth/callback`. David signs in once as an ordinary account. Verify the issuer and subject independently and set the owner to the 64-character SHA-256 hex of `JSON.stringify([iss,sub])`. Reauthenticate and confirm the owner role. |
