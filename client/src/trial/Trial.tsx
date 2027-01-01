@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import {
   Calculator,
   CirclePlay,
@@ -288,7 +288,9 @@ function Demo() {
                 {s}
               </p>
             ))}
-            <AuditTrail result={result} />
+            <Suspense fallback={null}>
+              <AuditTrail result={result} />
+            </Suspense>
           </>
         )}
         <p className="privacy-note">
@@ -632,7 +634,9 @@ export function Trial({
             )}
           </div>
         </section>
-        <Pack />
+        <Suspense fallback={null}>
+          <Pack />
+        </Suspense>
         <Process />
         <section className="questions section" id="questions">
           <div className="wrap">

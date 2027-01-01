@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { Suspense, useState, useRef } from "react";
 import { Expand, X } from "lucide-react";
 import {
   platformSheet,
@@ -61,6 +61,7 @@ export function Sheet({ input, view, thickness }: SheetProps & { view: View }) {
 }
 export function SheetViewer(props: SheetProps) {
   const [view, set] = useState<View>("section");
+  const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
   const controls = (modal = false) => (
     <div className="sheet-tabs">
@@ -78,9 +79,13 @@ export function SheetViewer(props: SheetProps) {
         type="button"
         aria-label={modal ? "Close drawing" : "Enlarge drawing"}
         className="full"
-        onClick={() =>
-          modal ? ref.current?.close() : ref.current?.showModal()
-        }
+        onClick={() => {
+          if (modal) ref.current?.close();
+          else {
+            setExpanded(true);
+            ref.current?.showModal();
+          }
+        }}
       >
         {modal ? <X /> : <Expand />}
       </button>
@@ -90,14 +95,20 @@ export function SheetViewer(props: SheetProps) {
     <>
       {controls()}
       <div className="drawing-bg">
-        <Sheet {...props} view={view} />
+        <Suspense fallback={null}>
+          <Sheet {...props} view={view} />
+        </Suspense>
       </div>
       <div className="stamp">{PRELIMINARY}</div>
-      <dialog ref={ref} aria-label="Enlarged preliminary drawing">
+      <dialog
+        ref={ref}
+        onClose={() => setExpanded(false)}
+        aria-label="Enlarged preliminary drawing"
+      >
         {controls(true)}
         <div className="stamp">{PRELIMINARY}</div>
         <div className="large-drawing drawing-bg" tabIndex={0}>
-          <Sheet {...props} view={view} />
+          {expanded && <Sheet {...props} view={view} />}
         </div>
         <p>Scroll across to read the dimensions on a small screen.</p>
       </dialog>
