@@ -52,14 +52,33 @@ const target = contents.get("bre470.html");
 const purchase = target.match(
   /<a [^>]*id="bre-buy"[^>]*?data-fallback-href="(https:\/\/buy\.stripe\.com\/[A-Za-z0-9_-]+)"/
 )?.[1];
-if (
-  !purchase ||
-  !target.includes('data-stripe="BRE470_DESIGN_PACK"') ||
-  !contents.get(config).includes('BRE470_DESIGN_PACK:"' + purchase + '"')
-)
+const legacy =
+  purchase &&
+  target.includes('data-stripe="BRE470_DESIGN_PACK"') &&
+  contents.get(config).includes('BRE470_DESIGN_PACK:"' + purchase + '"');
+const emailOnly =
+  !purchase &&
+  target.includes(
+    'id="bre-buy" href="mailto:david@temporaryworksconsulting.com?subject='
+  ) &&
+  !/BRE470_DESIGN_PACK|buy\.stripe\.com|checkout\.stripe\.com/i.test(target) &&
+  !contents.get(config).includes("BRE470_DESIGN_PACK");
+if (!legacy && !emailOnly)
   throw Error(
-    "Expected previous piling mat payment configuration. Stop and compare the current source."
+    "Unrecognised piling mat enquiry or payment configuration. Check the current source."
   );
+if (emailOnly) {
+  const script = join(root, "assets/js/bre470design.js");
+  if (!(await lstat(script)).isFile()) throw Error("Missing calculator script");
+  const js = await readFile(script, "utf8");
+  if (
+    !js.includes("mailto:david@temporaryworksconsulting.com") ||
+    /STRIPE_LINKS|BRE470_DESIGN_PACK|buy\.stripe\.com|checkout\.stripe\.com|\uFFFD/i.test(
+      js
+    )
+  )
+    throw Error("Review the calculator script before updating its referrals.");
+}
 const service = {
   "@context": "https://schema.org",
   "@type": "Service",
@@ -78,6 +97,8 @@ const content =
   '<div class="btn-row"><a class="btn btn-primary" href="' +
   referral +
   '#calculator">Free calculator</a> <a class="btn btn-ghost" href="' +
+  trial +
+  '/demo/">Watch the 45-second demo</a> <a class="btn btn-ghost" href="' +
   trial +
   '/piling-mat-sample.pdf">View sample PDF</a> <a class="btn btn-ghost" href="' +
   trial +
@@ -141,6 +162,7 @@ const changes = [];
 for (const [file, original] of contents) {
   let s = original;
   if (file === config) {
+    if (emailOnly) continue;
     // Match one specific, previously bound product. Leave all other payment routes alone.
     s = exactlyOne(
       s,
@@ -148,7 +170,26 @@ for (const [file, original] of contents) {
       'BRE470_DESIGN_PACK:""'
     );
   } else {
-    if (file === "bre470.html") s = replacePage(s);
+    if (file === "bre470.html") {
+      if (legacy) s = replacePage(s);
+      else {
+        // Preserve the current calculator, contact button and campaign query.
+        s = exactlyOne(
+          s,
+          / — the same engine behind our standalone (?=<a href="https:\/\/www\.bre470pilingmatdesign\.com\?)/g,
+          ". Try the "
+        );
+        s = exactlyOne(
+          s,
+          />bre470pilingmatdesign\.com<\/a>\.<\/p>/g,
+          '>free piling mat example</a> or <a href="' +
+            trial +
+            '/demo/">watch the 45-second demo</a>. You can also <a href="' +
+            trial +
+            '/piling-mat-checklist.pdf">download a blank brief checklist</a>.</p>'
+        );
+      }
+    }
     s = s
       .replaceAll(
         "Free preliminary calculator · £299.99 reviewed design pack",
@@ -180,6 +221,10 @@ for (const [file, original] of contents) {
       )
       .replaceAll(">bre470pilingmatdesign.com<", ">Piling mat designer<")
       .replaceAll(">www.bre470pilingmatdesign.com<", ">Piling mat designer<")
+      .replaceAll(
+        "BRE470 bre470pilingmatdesign.com standalone",
+        "BRE470 standalone"
+      )
       .replace(
         /https?:\/\/(?:www\.)?bre470pilingmatdesign\.com\/?(?=[?#"'<> ])/gi,
         trial + "/"
@@ -187,7 +232,7 @@ for (const [file, original] of contents) {
     if (pages.includes(file) && s.includes("299.99"))
       throw Error("Check remaining prices in " + file + " before proceeding.");
   }
-  if (s.includes(purchase))
+  if (purchase && s.includes(purchase))
     throw Error(
       "The old payment target remains in " +
         file +
