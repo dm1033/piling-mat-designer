@@ -1,5 +1,7 @@
 # Piling Mat Designer trial
 
+The private desk can show a sales kit when the operator supplies both an offline assets directory via `DESK_SALES` and the tracker via `DESK_WORKBOOK`. The build only takes the named files in `ops/build-desk.mjs`. These optional files include correspondence, sales copy and contact routes. They must remain on the access-controlled desk. Leave both settings unset for an empty local test.
+
 The public [fillable checklist](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/piling-mat-checklist.pdf) is an empty evidence list. Only share the original blank copy. Its checkboxes record availability of information and confer no approval. The [estimator’s guide](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/piling-mat-guide.pdf) is a six-page introduction using the same synthetic data. Both PDFs contain permanent links and QR codes for the current public trial. Check those targets and prices after any move or fee change.
 
 The [45-second demo](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/demo/) pairs the [calculator](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/calculator/) and a caption-led product tour. The self-hosted H.264 recording shows synthetic test inputs, the referral case and an email draft. It has no audio, external player, tracking pixel or automatic send. The transcript, MP4 and contact links also work without scripts. The main trial only requests the film when a visitor follows the demo link.

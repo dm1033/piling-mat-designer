@@ -454,3 +454,31 @@ body {
     gap: 5px;
   }
 }
+
+.desk .sales-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+  padding: 23px;
+  background: white;
+  margin: 22px 0;
+  border-left: 4px solid var(--teal);
+}
+.desk .sales-links p {
+  margin: 9px 0 0;
+  max-width: 60ch;
+  color: var(--slate);
+}
+.desk .sales-links .actions {
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .desk .sales-links {
+    padding: 17px;
+  }
+  .desk .sales-links .actions {
+    width: 100%;
+  }
+}

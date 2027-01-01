@@ -1,7 +1,7 @@
 // Separate, owner-only static application. Never copy this output to the trial.
 import { build } from "esbuild";
 import { cp, mkdir, rm, writeFile, readFile } from "node:fs/promises";
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 const out = "dist/desk";
 const contacts = process.env.DESK_ROUTES
   ? JSON.parse(await readFile(process.env.DESK_ROUTES, "utf8"))
@@ -19,6 +19,24 @@ if (process.env.DESK_WORKBOOK)
   await cp(process.env.DESK_WORKBOOK, out + "/contractor-tracker.xlsx");
 if (process.env.DESK_HANDOVER)
   await cp(process.env.DESK_HANDOVER, out + "/launch-handover.zip");
+// A pre-built, owner-only directory. Never include the contact or sales files
+// in build-trial. Its other contents (letters, reports, tests) stay offline.
+const sales = process.env.DESK_SALES;
+if (sales) {
+  if (!process.env.DESK_WORKBOOK)
+    throw Error("Supply DESK_WORKBOOK with the private sales materials");
+  await mkdir(out + "/sales", { recursive: true });
+  for (const item of [
+    "index.html",
+    "sales.css",
+    "sales.js",
+    "sales-playbook.pdf",
+    ...Array.from({ length: 6 }, (_, i) => "slide-" + (i + 1) + ".png"),
+  ]) {
+    await cp(join(sales, item), out + "/sales/" + item);
+  }
+  await cp(join(sales, "sales-kit.zip"), out + "/sales-kit.zip");
+}
 const { metafile } = await build({
   entryPoints: ["client/src/desk/Desk.tsx", "client/src/desk/desk.css"],
   outdir: out,
@@ -34,6 +52,7 @@ const { metafile } = await build({
     __CONTACTS__: JSON.stringify(contacts),
     __HAS_TRACKER__: JSON.stringify(!!process.env.DESK_WORKBOOK),
     __HAS_HANDOVER__: JSON.stringify(!!process.env.DESK_HANDOVER),
+    __HAS_SALES__: JSON.stringify(!!sales),
   },
 });
 if (

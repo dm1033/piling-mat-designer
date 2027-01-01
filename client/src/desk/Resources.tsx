@@ -17,6 +17,7 @@ type Route = {
 declare const __CONTACTS__: Route[];
 declare const __HAS_TRACKER__: boolean;
 declare const __HAS_HANDOVER__: boolean;
+declare const __HAS_SALES__: boolean;
 
 const intro: Record<number, string> = {
   1: "When you scope a piling tender, would seeing both effective track footprints side by side help you spot missing supplier data?",
@@ -33,9 +34,12 @@ const sign = [
   "",
   "If you’d prefer no further emails, reply “no thanks” and I’ll update my list.",
 ].join("\n");
-const website =
+const demoLinks =
+  "Try the free calculator\n" +
   publicUrl +
-  "/?utm_source=contractor_invitation&utm_medium=email&utm_campaign=free_trial#calculator";
+  "/calculator/\n\nWatch the 45-second demo\n" +
+  publicUrl +
+  "/demo/";
 function letter(company: Route | undefined, kind: string) {
   const hello = "Hello " + (company ? company.company + " " : "") + "team,";
   let body: string[];
@@ -47,19 +51,20 @@ function letter(company: Route | undefined, kind: string) {
       "Here’s the five-page sample if that’s easier to circulate internally.\n" +
         publicUrl +
         "/piling-mat-sample.pdf",
+      demoLinks,
+      "The sample is preliminary and cannot be used for construction.",
       "I’d welcome one improvement you would make. I’ll leave it there unless you’d like a walkthrough.",
     ];
   else if (kind === "post")
     return [
       "Who checks the details behind a piling mat calculation?",
       "I’ve put a free example online for piling engineers and Temporary Works Coordinators. Switch between ground types, compare two load cases and look at the dimensioned section. One example shows why the calculator sometimes needs to stop and refer a job for a bespoke assessment.",
-      "Try it without signing up and tell me what’s missing from the five-page preview.\n" +
-        publicUrl +
-        "/?utm_source=linkedin&utm_medium=organic&utm_campaign=free_trial",
+      "Try it without signing up and tell me what’s missing from the five-page preview.",
+      demoLinks,
       "The demo is preliminary and cannot be used for construction. A first project enquiry is free. The standard " +
         PRICE +
         " project pack includes my engineering check, drawings, RAMS and an inspection and test plan, subject to agreed scope and a satisfactory review.",
-      "David Miller CEng MSc · " + COMPANY,
+      "David Miller CEng MSc · " + COMPANY + "\n\n#Piling #TemporaryWorks",
     ].join("\n\n");
   else
     body = [
@@ -67,8 +72,8 @@ function letter(company: Route | undefined, kind: string) {
       hello,
       (company && intro[company.n]) ||
         "Could your piling or temporary works team spare a few minutes to try a free working platform example?",
-      "I’ve built a free demonstration with reference to BR 470 (BRE 2004). Compare two load cases and see the section, plans and sample inspection records. No account or card is needed.\n" +
-        website,
+      "I’ve built a free demonstration with reference to BR 470 (BRE 2004). Compare two load cases and see the section, plans and sample inspection records. No account or card is needed.",
+      demoLinks,
       "The demo is preliminary and cannot be used for construction. A first project enquiry is free. For an agreed standard project, the " +
         PRICE +
         " pack covers my engineering check, drawings, RAMS and an inspection and test plan. I only issue a pack after a satisfactory review.",
@@ -122,9 +127,41 @@ export function Invitations() {
           </a>
         )}
       </div>
+      {__HAS_SALES__ && (
+        <section
+          className="sales-links"
+          aria-label="Private marketing and sales"
+        >
+          <div>
+            <h3>Marketing and sales</h3>
+            <p>
+              Check existing drafts and responses before inviting a firm. Keep
+              this desk and its downloads private.
+            </p>
+          </div>
+          <div className="actions">
+            <a
+              href="/sales/"
+              className="btn dark"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open sales kit <ExternalLink />
+            </a>
+            <a href="/sales-kit.zip" className="btn secondary" download>
+              <Download /> Private ZIP
+            </a>
+          </div>
+        </section>
+      )}
       <div className="reader">
         <aside className="instructions">
           <h3>Start with five contractors</h3>
+          <p>
+            <a href={publicUrl + "/demo/"} target="_blank" rel="noreferrer">
+              45-second demo <ExternalLink />
+            </a>
+          </p>
           <a
             href={publicUrl + "/piling-mat-invitation.pdf"}
             target="_blank"
@@ -183,8 +220,8 @@ export function Invitations() {
             <p className="hint">
               The tracker covers all 40 specialist contractors in section 3.2 of
               the June report. 34 have published routes and six are on hold.
-              Check for group companies before writing. Sources reviewed on 24
-              December 2026. No inbox delivery tests.
+              Check for group companies before writing. Check the date against
+              the source in the workbook and confirm each route before use.
             </p>
           )}
         </aside>
@@ -216,7 +253,8 @@ const prompt = [
   "Open my existing Manus Website Builder project for dm1033/piling-mat-designer. PREVIEW ONLY. Do not publish, change the domain, use production data, send email, set up payments or run migrations.",
   "Save the current checkpoint. Fetch origin and read the latest main commit. Check for ops/build-trial.mjs and client/src/trial/Trial.tsx. If either is absent, report the SHA and preview the codex/piling-platform-trial-and-review branch in a separate checkout if available. Do not overwrite unpublished edits, merge or push.",
   "Use the repository’s locked pnpm version and install with the frozen lockfile. Build the public static trial only with pnpm build:trial. Use an installed Chromium binary via CHROMIUM_PATH or Playwright’s local Chromium. Set TRIAL_ORIGIN=https://www.bre470pilingmatdesign.com for canonical URLs. Run pnpm check, pnpm test and pnpm test:trial. Report failures and skipped engineering examples explicitly.",
-  "Serve dist/trial with directory index routing for /calculator/ and /project/, preserving query strings. Allow /healthz, /piling-mat-sample.pdf, /piling-mat-drawing-a3.pdf, /piling-mat-invitation.pdf and the custom 404. Never serve dist/desk, customer documents, Git files, working files, the Node admin app or Stripe endpoints. Keep STRIPE_MODE=disabled and LIVE_CHECKOUT_ENABLED=0. No live keys.",
+  "Serve dist/trial with directory index routing for /calculator/, /demo/ and /project/, preserving query strings. Allow /healthz, /piling-mat-sample.pdf, /piling-mat-drawing-a3.pdf, /piling-mat-invitation.pdf, /piling-mat-guide.pdf, /piling-mat-checklist.pdf and the custom 404. Never serve dist/desk, sales files, customer documents, Git files, working files, the Node admin app or Stripe endpoints. Keep STRIPE_MODE=disabled and LIVE_CHECKOUT_ENABLED=0. No live keys.",
+  "Test 45-second video playback on narrow and wide screens. Jump to 32 seconds and back to 4, check the transcript, then verify that both shared links work. Inspect all PDF links and QR codes, including the blank checklist. The supplied static guide and checklist point at the public trial. Flag any changes needed before a domain cutover.",
   "Test desktop and mobile, both effective load cases, a refusal, reset and changing rigs. Use synthetic inputs through the email draft and saved text. Do not actually send it. Check all pages of the sample carry SAMPLE and PRELIMINARY — NOT FOR CONSTRUCTION. Verify the standard pack costs £300.00 and requires David Miller’s personal review. No automatic checking, signatures, certificates or construction release.",
   "Return the preview link, exact source SHA, test results, screenshots, existing domain bindings and any proposed DNS changes. Stop and wait for me to publish.",
 ].join("\n\n");

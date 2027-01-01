@@ -161,8 +161,31 @@ try {
     await page.getByRole("combobox", { name: "Message" }).selectOption("post");
     assert.match(
       await page.locator(".resources:visible pre").innerText(),
-      /LinkedIn|linkedin/
+      /#TemporaryWorks/
     );
+    for (const kind of ["intro", "follow", "post"]) {
+      await page.getByRole("combobox", { name: "Message" }).selectOption(kind);
+      const text = await page.locator(".resources:visible pre").innerText();
+      assert.ok(text.includes("/demo/") && text.includes("/calculator/"));
+      assert.doesNotMatch(text, /review-desk|sales-kit\.zip/i);
+    }
+    const sales = await access("dist/desk/sales-kit.zip").then(
+      () => true,
+      () => false
+    );
+    assert.equal(
+      await page.locator('a[href="/sales/"]').count(),
+      sales ? 1 : 0
+    );
+    if (sales) {
+      const d = page.waitForEvent("download");
+      await page.getByRole("link", { name: "Private ZIP" }).click();
+      assert.ok(
+        (await readFile(await (await d).path())).equals(
+          await readFile("dist/desk/sales-kit.zip")
+        )
+      );
+    }
     await click("Release checks");
     await check("desk-checks-phone");
     const offer = page.getByRole("link", { name: "Download site handover" });
