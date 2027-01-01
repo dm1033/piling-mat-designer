@@ -303,9 +303,9 @@ export function Guide() {
               explicitly released.
             </li>
             <li>
-              Resolve the old consultancy page price and payment link before
-              referring visitors there. Review both original domain bindings
-              separately.
+              Check the consultancy’s referral links and any older direct
+              payment links separately. Share the working trial address until
+              both original domain bindings have been verified.
             </li>
           </ul>
         </aside>
