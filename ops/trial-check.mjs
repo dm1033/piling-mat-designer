@@ -152,6 +152,13 @@ try {
   assert.match(await calc.innerText(), /Bespoke assessment required/i);
   await button("Load set B").click();
   assert.match(await calc.innerText(), /Calculation audit trail/);
+  const trail = calc.locator(".workbench .audit-trail");
+  assert.equal(await trail.locator("details").count(), 0);
+  await trail.locator("> summary").click();
+  await trail.locator("details summary").first().click();
+  await trail.locator("details[open] dd").first().waitFor();
+  assert.match(await trail.innerText(), /PRELIMINARY/);
+  await trail.locator("> summary").click();
   await button("Reinforced").click();
   assert.match(await calc.innerText(), /Verify the reinforcement/);
   await button("Load case 2", calc).click();

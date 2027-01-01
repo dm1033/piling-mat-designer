@@ -289,7 +289,7 @@ function Demo() {
               </p>
             ))}
             <Suspense fallback={null}>
-              <AuditTrail result={result} />
+              <AuditTrail result={result} deferSteps />
             </Suspense>
           </>
         )}

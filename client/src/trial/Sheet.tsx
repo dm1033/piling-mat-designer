@@ -8,13 +8,19 @@ import {
   type View,
 } from "@shared/platform-sheet";
 import { PRELIMINARY } from "@shared/review";
+import { svgStrokes } from "./svg-strokes";
 export const views: Record<View, string> = {
   section: "Section A–A",
   case1: "Load case 1",
   case2: "Load case 2",
 };
 type SheetProps = { input: DrawingInput; thickness?: number };
-export function Sheet({ input, view, thickness }: SheetProps & { view: View }) {
+export function Sheet({
+  input,
+  view,
+  thickness,
+  compact = false,
+}: SheetProps & { view: View; compact?: boolean }) {
   const marks = platformSheet(input, view, thickness);
   return (
     <svg
@@ -32,7 +38,7 @@ export function Sheet({ input, view, thickness }: SheetProps & { view: View }) {
         PRELIMINARY
       }
     >
-      {marks.map((m, i) =>
+      {(compact ? svgStrokes(marks) : marks).map((m, i) =>
         m.kind === "path" ? (
           <path
             key={i}
@@ -96,7 +102,7 @@ export function SheetViewer(props: SheetProps) {
       {controls()}
       <div className="drawing-bg">
         <Suspense fallback={null}>
-          <Sheet {...props} view={view} />
+          <Sheet {...props} view={view} compact />
         </Suspense>
       </div>
       <div className="stamp">{PRELIMINARY}</div>
