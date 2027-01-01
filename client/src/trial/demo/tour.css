@@ -198,6 +198,19 @@
 .tour-pack .btn {
   margin-top: 24px;
 }
+.tour-docs {
+  margin-top: 14px;
+  display: grid;
+  justify-items: start;
+}
+.tour-docs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--teal);
+  font-weight: 600;
+}
 .tour-pack aside {
   padding: clamp(24px, 3.5vw, 46px);
   border-top: 5px solid var(--gold);

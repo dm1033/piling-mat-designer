@@ -84,6 +84,9 @@ for (const asset of [
 }
 await emit("demo/index.html", tour(origin, file(".css")));
 links.push("<url><loc>" + origin + "/demo/</loc></url>");
+for (const name of ["piling-mat-checklist.pdf", "piling-mat-guide.pdf"]) {
+  await cp("client/src/trial/handouts/" + name, out + "/" + name);
+}
 await emit(
   "robots.txt",
   "User-agent: *\nAllow: /\nSitemap: " + origin + "/sitemap.xml\n"

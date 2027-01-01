@@ -249,6 +249,8 @@ try {
     "piling-mat-sample.pdf",
     "piling-mat-drawing-a3.pdf",
     "piling-mat-invitation.pdf",
+    "piling-mat-checklist.pdf",
+    "piling-mat-guide.pdf",
   ]) {
     const res = await fetch(url + "/" + name);
     assert.equal(res.status, 200);

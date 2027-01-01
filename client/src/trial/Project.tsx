@@ -560,6 +560,10 @@ export function Project() {
             <p className="privacy-note">
               Your entries stay in this tab until you share them. Refreshing
               clears the form. No account or payment required.
+              <br />
+              <a href="/piling-mat-checklist.pdf" download>
+                Download a blank brief checklist (PDF)
+              </a>
             </p>
           </div>
         </div>

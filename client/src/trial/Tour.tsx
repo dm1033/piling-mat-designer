@@ -191,6 +191,14 @@ export function Tour({ origin }: { origin: string }) {
             <a href="/project/" className="btn dark">
               Prepare a free enquiry <ArrowRight aria-hidden />
             </a>
+            <div className="tour-docs">
+              <a href="/piling-mat-checklist.pdf" download>
+                <Download aria-hidden /> Fillable checklist (PDF)
+              </a>
+              <a href="/piling-mat-guide.pdf">
+                Estimator’s guide (PDF) <ArrowUpRight aria-hidden />
+              </a>
+            </div>
           </div>
           <aside aria-label="Standard pack">
             <strong>{PRICE}</strong> <span>per standard pack</span>

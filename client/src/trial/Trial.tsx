@@ -666,6 +666,8 @@ export function Trial({
             <a href={"mailto:" + CONTACT}>{CONTACT}</a>
             <a href="tel:+447900984900">07900 984900</a>
             <a href="/demo/">Watch the demo</a>
+            <a href="/piling-mat-guide.pdf">Estimator’s guide (PDF)</a>
+            <a href="/piling-mat-checklist.pdf">Brief checklist (PDF)</a>
             <a href="/piling-mat-invitation.pdf">Share the trial (PDF)</a>
           </div>
           <div className="under">
