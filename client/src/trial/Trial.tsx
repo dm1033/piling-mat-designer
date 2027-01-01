@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import {
   Calculator,
+  CirclePlay,
   FileText,
   Download,
   Menu,
@@ -68,9 +69,9 @@ export const faq = [
     "The calculator works in your browser. It stores no project records on this website and sets no analytics cookies. An enquiry opens in your own email app. You control what you send to the consultancy. A download remains on your device. The hosting provider may log requests to serve and secure the site.",
   ],
 ];
-export function Brand() {
+export function Brand({ href = "#top" }: { href?: string }) {
   return (
-    <a className="brand" href="#top">
+    <a className="brand" href={href}>
       <img src="/brand/logo.webp" alt="" width="52" height="52" />
       <span>
         Temporary Works <small>Consulting &amp; Design Ltd</small>
@@ -252,6 +253,9 @@ function Demo() {
           Both examples use level ground and routine loading. Set B increases
           both example pressures by 50%. These are software test data only.
         </p>
+        <a className="sample-tour" href="/demo/">
+          <CirclePlay aria-hidden /> Watch the 45-second demo
+        </a>
       </div>
       <div className="board">
         <div className={"result" + (!ok ? " caution" : "")} role="status">
@@ -560,13 +564,8 @@ export function Trial({
                 <a className="btn primary" href="#calculator">
                   <Calculator /> Try free calculator
                 </a>
-                <a
-                  className="btn ghost"
-                  href={sampleFile}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <FileText /> View sample pack
+                <a className="btn ghost" href="/demo/">
+                  <CirclePlay aria-hidden /> Watch 45-second demo
                 </a>
               </div>
               <div className="hero-extra">
@@ -666,6 +665,7 @@ export function Trial({
           <div className="footer-links">
             <a href={"mailto:" + CONTACT}>{CONTACT}</a>
             <a href="tel:+447900984900">07900 984900</a>
+            <a href="/demo/">Watch the demo</a>
             <a href="/piling-mat-invitation.pdf">Share the trial (PDF)</a>
           </div>
           <div className="under">

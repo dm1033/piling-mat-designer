@@ -1,5 +1,9 @@
 # Piling Mat Designer trial
 
+The [45-second demo](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/demo/) pairs the [calculator](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/calculator/) and a caption-led product tour. The self-hosted H.264 recording shows synthetic test inputs, the referral case and an email draft. It has no audio, external player, tracking pixel or automatic send. The transcript, MP4 and contact links also work without scripts. The main trial only requests the film when a visitor follows the demo link.
+
+Recheck the recording, poster, chapter times, transcript and one-page invitation after changes to the example, enquiry flow or price. Review the MP4 for customer data before release. Keep all outreach lists, correspondence, tracked results and private handover files out of this build. The share action copies two public URLs only. The separate email action opens the visitor’s mail app.
+
 The [free example](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/calculator/) and [enquiry form](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/project/) run on the customer’s device. The example uses software regression data. The [sample pack](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/piling-mat-sample.pdf) and [A3 sheet](https://bre470-piling-mat-designer.dmtecs.chatgpt.site/piling-mat-drawing-a3.pdf) contain no site data or check certificate. They are preliminary and must never be used for construction.
 
 | Service | Publishable directory | Controls |

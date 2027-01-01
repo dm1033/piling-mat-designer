@@ -112,12 +112,15 @@ export function Invitation({
         <div>
           <b>Scan to try the example</b>
           <h2>What would help your team?</h2>
-          <p>Send David one suggestion or ask for a 15-minute walkthrough.</p>
+          <p>
+            <a href={origin + "/demo/"}>Watch the 45-second demo</a> or ask
+            David for a walkthrough.
+          </p>
           <a href={"mailto:" + CONTACT + "?subject=Piling%20mat%20trial"}>
             {CONTACT}
           </a>
-          <a className="address" href={origin + "/"}>
-            {new URL(origin).hostname}
+          <a className="address" href={origin + "/demo/"}>
+            {new URL(origin).hostname}/demo/
           </a>
         </div>
       </aside>

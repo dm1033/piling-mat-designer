@@ -61,13 +61,76 @@ try {
   };
   const button = (label, root = page) =>
     root.getByRole("button", { name: label, exact: true });
+  // Simulate the clipboard only, never invoke the visitor’s local email app.
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async value => {
+          window.copiedLinks = value;
+        },
+      },
+    });
+  });
   for (const width of [1440, 1024, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 920 });
     await page.goto(url + "/", { waitUntil: "networkidle" });
     await fits(width);
+    assert.equal(await page.locator('.hero a[href="/demo/"]').count(), 1);
     if ([1440, 390, 320].includes(width)) await shot("home-" + width);
     if ([1440, 390].includes(width)) await audit("home-" + width);
   }
+  await page.locator('.hero a[href="/demo/"]').click();
+  await page.waitForURL(url + "/demo/");
+  await page.waitForLoadState("networkidle");
+  for (const width of [320, 390, 820, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 920 });
+    await fits("demo " + width);
+    if ([320, 390, 820, 1440].includes(width)) await shot("demo-" + width);
+    if ([390, 1440].includes(width)) await audit("demo-" + width);
+  }
+  const canonical = new URL(
+    await page.locator('link[rel="canonical"]').getAttribute("href")
+  );
+  assert.equal(canonical.pathname, "/demo/");
+  const base = canonical.origin;
+  await button("Copy both links").click();
+  const links = [base + "/calculator/", base + "/demo/"];
+  const letter = new URL(
+    await page.locator('a[href^="mailto:?"]').getAttribute("href")
+  ).searchParams.get("body");
+  const copied = await page.evaluate(() => window.copiedLinks);
+  for (const link of links)
+    assert.ok(letter.includes(link) && copied.includes(link));
+  assert.equal(await page.locator('a[href="/project/"]').count(), 1);
+  const media = await fetch(url + "/demo/piling-mat-demo.mp4");
+  assert.match(media.headers.get("content-type"), /video\/mp4/);
+  const mp4 = Buffer.from(await media.arrayBuffer());
+  assert.equal(mp4.subarray(4, 8).toString(), "ftyp");
+  assert.ok(mp4.indexOf("moov") < mp4.indexOf("mdat"));
+  const video = page.locator("video");
+  if (await video.evaluate(v => v.canPlayType("video/mp4"))) {
+    await button("Play 45-second demo").click();
+    await page.waitForFunction(
+      () => document.querySelector("video").currentTime > 0.1
+    );
+    assert.equal(await video.evaluate(v => v.duration), 45);
+    assert.equal(await video.evaluate(v => v.videoWidth), 1440);
+    await page.locator('[data-time="32"]').click();
+    await page.waitForFunction(() => {
+      const movie = document.querySelector("video");
+      return movie.currentTime >= 32 && movie.readyState >= 2 && !movie.seeking;
+    });
+    await video.evaluate(v => v.pause());
+    assert.equal(
+      await page.locator(".jump [aria-current]").getAttribute("data-time"),
+      "32"
+    );
+  } else {
+    assert.ok(await page.locator("#no-video").isVisible());
+  }
+  await page.locator('a[href="#transcript"]').first().click();
+  assert.equal(await page.locator("#transcript").getAttribute("open"), "");
+  await audit("transcript");
   await page.setViewportSize({ width: 1280, height: 890 });
   await page.goto(url + "/calculator/", { waitUntil: "networkidle" });
   await shot("calculator");
@@ -188,6 +251,8 @@ try {
   for (const resource of [
     "contractor-tracker.xlsx",
     "launch-handover.zip",
+    "sales-kit.zip",
+    "sales/",
     "desk/",
     "admin/",
   ]) {
@@ -197,7 +262,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual(violations, []);
   console.log(
-    "Trial passed: 5 widths, example states, drawing, enquiry, local data, checkout isolation and WCAG scans."
+    "Trial passed: 5 widths, demo and share links, example states, drawing, enquiry, local data, checkout isolation and WCAG scans."
   );
 } finally {
   await browser.close();

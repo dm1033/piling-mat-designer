@@ -302,6 +302,16 @@ p {
   align-items: center;
   overflow: hidden;
 }
+.sample-tour {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--teal);
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 0.94rem;
+  margin-top: 8px;
+}
 .panorama {
   position: absolute;
   top: 0;

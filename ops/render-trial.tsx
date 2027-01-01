@@ -4,10 +4,60 @@ import { SampleDocument } from "../client/src/trial/Document";
 import { COMPANY, CONTACT, PRICE } from "@shared/service";
 import { SamplePlot } from "../client/src/trial/Plot";
 import { Invitation } from "../client/src/trial/Invitation";
+import { Tour } from "../client/src/trial/Tour";
 export const invitation = (origin: string, logo: string, hero: string) =>
   renderToStaticMarkup(<Invitation origin={origin} logo={logo} hero={hero} />);
 export const plot = () => renderToStaticMarkup(<SamplePlot />);
 export const sample = () => renderToStaticMarkup(<SampleDocument />);
+export function tour(origin: string, css: string) {
+  const summary =
+    "Try the free piling mat example. Watch two load cases, a project enquiry and David Miller’s review process in 45 seconds.";
+  const url = origin + "/demo/";
+  const title = "Piling Mat Designer | 45-second demo";
+  const movie = url + "piling-mat-demo.mp4";
+  const image = url + "poster.jpg";
+  return (
+    "<!doctype html>" +
+    renderToStaticMarkup(
+      <html lang="en-GB">
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="referrer" content="no-referrer" />
+          <meta name="theme-color" content="#0b192c" />
+          <meta
+            httpEquiv="Content-Security-Policy"
+            content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+          />
+          <title>{title}</title>
+          <meta name="description" content={summary} />
+          <link rel="canonical" href={url} />
+          <link rel="icon" href="/brand/logo.webp" />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={summary} />
+          <meta property="og:type" content="video.other" />
+          <meta property="og:url" content={url} />
+          <meta property="og:image" content={image} />
+          <meta
+            property="og:image:alt"
+            content="Piling mat designer demo with a tracked rig at sunset"
+          />
+          <meta property="og:video" content={movie} />
+          <meta property="og:video:type" content="video/mp4" />
+          <meta property="og:video:width" content="1440" />
+          <meta property="og:video:height" content="810" />
+          <meta name="twitter:card" content="summary_large_image" />
+          <link rel="stylesheet" href={"/" + css} />
+          <link rel="stylesheet" href="/demo/tour.css" />
+          <script defer src="/demo/tour.js" />
+        </head>
+        <body>
+          <Tour origin={origin} />
+        </body>
+      </html>
+    )
+  );
+}
 export function render(
   initial: "home" | "project" | "calculator",
   origin: string,

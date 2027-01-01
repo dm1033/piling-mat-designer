@@ -57,7 +57,7 @@ await build({
   entryPoints: ["ops/render-trial.tsx"],
   outfile: "node_modules/.cache/render-trial.mjs",
 });
-const { render, sample, plot, invitation } = await import(
+const { render, sample, plot, invitation, tour } = await import(
   "../node_modules/.cache/render-trial.mjs"
 );
 const emit = (name, body) => writeFile(out + "/" + name, body);
@@ -71,6 +71,19 @@ for (const page of ["home", "calculator", "project"]) {
   );
   links.push("<url><loc>" + origin + "/" + folder + "</loc></url>");
 }
+// Keep the film off the calculator’s initial network path. Ship only public assets.
+await mkdir(out + "/demo", { recursive: true });
+for (const asset of [
+  "tour.css",
+  "tour.js",
+  "poster.jpg",
+  "chapters.vtt",
+  "piling-mat-demo.mp4",
+]) {
+  await cp("client/src/trial/demo/" + asset, out + "/demo/" + asset);
+}
+await emit("demo/index.html", tour(origin, file(".css")));
+links.push("<url><loc>" + origin + "/demo/</loc></url>");
 await emit(
   "robots.txt",
   "User-agent: *\nAllow: /\nSitemap: " + origin + "/sitemap.xml\n"
