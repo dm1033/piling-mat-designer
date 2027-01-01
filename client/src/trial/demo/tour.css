@@ -95,6 +95,7 @@
 #copy[hidden] {
   display: none;
 }
+#loading,
 #film-help,
 #no-video {
   font-size: 0.91rem;

@@ -109,7 +109,8 @@ export function Tour({ origin }: { origin: string }) {
                   height={810}
                   controls
                   playsInline
-                  preload="metadata"
+                  muted
+                  preload="none"
                   poster="/demo/poster.jpg"
                   src="/demo/piling-mat-demo.mp4"
                   aria-label="Piling mat designer, a 45-second silent demo with text on screen"
@@ -135,6 +136,9 @@ export function Tour({ origin }: { origin: string }) {
               <p id="film-help">
                 Silent video with on-screen text.{" "}
                 <a href="#transcript">Read the transcript</a>
+              </p>
+              <p id="loading" role="status" hidden>
+                Loading the demo…
               </p>
               <p id="no-video" role="status" hidden>
                 Video unavailable here.{" "}

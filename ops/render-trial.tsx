@@ -27,7 +27,7 @@ export function tour(origin: string, css: string) {
           <meta name="theme-color" content="#0b192c" />
           <meta
             httpEquiv="Content-Security-Policy"
-            content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+            content="default-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
           />
           <title>{title}</title>
           <meta name="description" content={summary} />

@@ -4,9 +4,11 @@ const start = document.querySelector("#play");
 const chapters = document.querySelector(".jump");
 const buttons = Array.from(chapters.querySelectorAll("button"));
 const fallback = document.querySelector("#no-video");
+const loading = document.querySelector("#loading");
 const transcript = document.querySelector("#transcript");
 
 function unavailable() {
+  loading.hidden = true;
   fallback.hidden = false;
   start.hidden = chapters.hidden = true;
   film.controls = true;
@@ -20,15 +22,44 @@ function highlight() {
     else btn.removeAttribute("aria-current");
   }
 }
+// The static host may return the whole MP4 to range requests. After a user
+// gesture, fetch this short film once so chapter seeks work on that host too.
+const source = film.src;
+let pending;
+let requestNumber = 0;
+async function prepareFilm() {
+  loading.hidden = false;
+  const response = await fetch(source, { credentials: "omit" });
+  if (
+    !response.ok ||
+    !response.headers.get("content-type")?.startsWith("video/mp4")
+  )
+    throw new Error("Video unavailable");
+  const media = URL.createObjectURL(await response.blob());
+  await new Promise((resolve, reject) => {
+    film.addEventListener("loadedmetadata", resolve, { once: true });
+    film.addEventListener("error", reject, { once: true });
+    film.preload = "auto";
+    film.src = media;
+    film.load();
+  });
+  loading.hidden = true;
+}
 async function play(time) {
+  const number = ++requestNumber;
   try {
     start.hidden = true;
+    pending ??= prepareFilm();
+    await pending;
+    if (number !== requestNumber) return;
     film.controls = true;
     if (typeof time === "number") film.currentTime = time;
     await film.play();
     highlight();
   } catch (error) {
-    if (error.name !== "AbortError") unavailable();
+    if (number !== requestNumber || error.name === "AbortError") return;
+    if (error.name === "NotAllowedError") film.controls = true;
+    else unavailable();
   }
 }
 film.addEventListener("error", unavailable);

@@ -121,10 +121,22 @@ try {
       return movie.currentTime >= 32 && movie.readyState >= 2 && !movie.seeking;
     });
     await video.evaluate(v => v.pause());
+    assert.ok(await video.evaluate(v => v.currentSrc.startsWith("blob:")));
     assert.equal(
       await page.locator(".jump [aria-current]").getAttribute("data-time"),
       "32"
     );
+    await page.locator('[data-time="4"]').click();
+    await page.waitForFunction(() => {
+      const movie = document.querySelector("video");
+      return (
+        movie.currentTime >= 4 &&
+        movie.currentTime < 10 &&
+        movie.readyState >= 2 &&
+        !movie.seeking
+      );
+    });
+    await video.evaluate(v => v.pause());
   } else {
     assert.ok(await page.locator("#no-video").isVisible());
   }
