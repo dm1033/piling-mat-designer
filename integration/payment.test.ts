@@ -1,3 +1,4 @@
+import { packFields, type PackRecord } from "../shared/project-pack";
 import { TERMS_VERSION, type StartChoice, receiptTerms } from "../shared/terms";
 import { calculateDesign } from "../shared/bre470-calc";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -50,7 +51,7 @@ const fixture = createServer((req, res) => {
         id: url.pathname.split("/").pop(),
         currency: "gbp",
         livemode: false,
-        amount_received: 29999,
+        amount_received: 30000,
         status: "succeeded",
         latest_charge: {
           paid: true,
@@ -198,7 +199,7 @@ async function buy(startChoice: StartChoice = "business") {
   const first = await caller.design.createCheckout(input);
   const retry = await caller.design.createCheckout(input);
   expect(retry).toEqual(first);
-  expect(checkout.get("line_items[0][price_data][unit_amount]")).toBe("29999");
+  expect(checkout.get("line_items[0][price_data][unit_amount]")).toBe("30000");
   expect(checkout.get("metadata[certificate_ref]")).toBe(first.certificateRef);
   expect(checkout.get("success_url")).toMatch(/^http:\/\/127\.0\.0\.1:3000\//);
   const { designId } = first;
@@ -209,8 +210,8 @@ async function buy(startChoice: StartChoice = "business") {
     id: sessionId,
     payment_intent: "pi_" + randomUUID(),
     currency: "gbp",
-    amount_total: 29999,
-    amount_subtotal: 29999,
+    amount_total: 30000,
+    amount_subtotal: 30000,
     mode: "payment",
     payment_status: "paid",
     status: "complete",
@@ -294,10 +295,26 @@ it("handles query, reply, named decision, one atomic issue, retry and identical 
   expect((await guest.review.reply(reply)).state).toBe("UNDER_REVIEW");
   await expect(guest.review.reply(reply)).rejects.toThrow();
   expect((await detail()).events[0].note).toBe(reply.note);
+  const pendingDecision = {
+    designId,
+    version: 4,
+    action: "approve" as const,
+    revision: "T02",
+    note: "Private fixture",
+    confirmed: true as const,
+  };
+  await expect(reviewer.review.action(pendingDecision)).rejects.toThrow(
+    /project record/
+  );
+  expect((await detail()).reviewState).toBe("UNDER_REVIEW");
+  const pack = Object.fromEntries(
+    packFields.map(([k]) => [k, "Synthetic test record for " + k])
+  ) as PackRecord;
   await reviewer.review.action({
     designId,
     version: 4,
     action: "approve",
+    pack,
     revision: "T02",
     note: "Synthetic test only",
     confirmed: true,
@@ -308,6 +325,10 @@ it("handles query, reply, named decision, one atomic issue, retry and identical 
     reviewerName: "Sandbox reviewer",
     certificateIssued: false,
   });
+  expect((await detail()).issueDetails).toEqual(pack);
+  expect(await caller.design.get({ designId })).not.toHaveProperty(
+    "reviewNotes"
+  );
   await expect(caller.design.downloadPack({ designId })).rejects.toThrow();
   expect(mail.every(m => !m.attachments?.length)).toBe(true);
   const issue = () =>
@@ -381,7 +402,7 @@ it("rejects and refunds the original charge exactly once", async () => {
   expect(refundCalls).toBe(1);
   expect(refusal).toMatchObject({
     payment_intent: session.payment_intent,
-    amount: 29999,
+    amount: 30000,
   });
   expect(await webhook("refund.updated", refusal)).toBe(200);
   expect(await pay()).toBe(200);

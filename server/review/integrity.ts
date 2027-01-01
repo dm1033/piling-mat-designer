@@ -1,3 +1,4 @@
+import { readProjectPack } from "./project-record";
 import { createHash } from "node:crypto";
 import type { Design } from "../../drizzle/schema";
 import { TRPCError } from "@trpc/server";
@@ -153,6 +154,7 @@ export function assertReviewed(row: Design) {
     row.refundId ||
     !row.reviewerId ||
     !row.reviewerName?.trim() ||
+    (!row.sandbox && row.reviewerName !== "David Miller") ||
     !row.reviewedAt ||
     !Number.isFinite(row.reviewedAt.getTime()) ||
     !row.reviewNotes?.trim() ||
@@ -161,6 +163,7 @@ export function assertReviewed(row: Design) {
   ) {
     throw new Error("Named review required for this revision");
   }
+  readProjectPack(row.termsVersion, row.reviewNotes);
 }
 
 export function assertIssued(row: Design) {

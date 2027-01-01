@@ -56,7 +56,7 @@ vi.mock("./db", () => ({
       certificateRef: "BRE470-2026-00001",
       stripePaymentIntentId: "pi_test_123",
       stripeSessionId: "cs_test_123",
-      amountPence: 29999,
+      amountPence: 30000,
       currency: "gbp",
       paymentStatus: "completed",
       projectName: "A14 Piling Works",
@@ -74,7 +74,7 @@ vi.mock("./db", () => ({
       certificateRef: "BRE470-2026-00002",
       stripePaymentIntentId: null,
       stripeSessionId: "cs_test_456",
-      amountPence: 29999,
+      amountPence: 30000,
       currency: "gbp",
       paymentStatus: "pending",
       projectName: "M25 Bridge Works",
@@ -95,7 +95,7 @@ vi.mock("./db", () => ({
         certificateRef: "BRE470-2026-00001",
         stripePaymentIntentId: "pi_test_123",
         stripeSessionId: "cs_test_123",
-        amountPence: 29999,
+        amountPence: 30000,
         currency: "gbp",
         paymentStatus: "completed",
         projectName: "A14 Piling Works",
@@ -126,7 +126,7 @@ vi.mock("./db", () => ({
     totalDesigns: 8,
     paidDesigns: 5,
     pendingDesigns: 3,
-    totalRevenuePence: 149995,
+    totalRevenuePence: 150000,
   }),
 }));
 
@@ -207,8 +207,8 @@ describe("admin.stats", () => {
     expect(result.totalDesigns).toBe(8);
     expect(result.paidDesigns).toBe(5);
     expect(result.pendingDesigns).toBe(3);
-    expect(result.totalRevenuePence).toBe(149995);
-    expect(result.totalRevenueFormatted).toBe("£1499.95");
+    expect(result.totalRevenuePence).toBe(150000);
+    expect(result.totalRevenueFormatted).toBe("£1500.00");
   });
 
   it("rejects non-admin users", async () => {
@@ -262,7 +262,7 @@ describe("admin.designs", () => {
     expect(result[0].projectName).toBe("A14 Piling Works");
     expect(result[0].userName).toBe("John Smith");
     expect(result[0].paymentStatus).toBe("completed");
-    expect(result[0].amountPence).toBe(29999);
+    expect(result[0].amountPence).toBe(30000);
     expect(result[1].certificateRef).toBe("BRE470-2026-00002");
     expect(result[1].paymentStatus).toBe("pending");
   });

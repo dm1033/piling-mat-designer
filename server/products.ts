@@ -1,7 +1,7 @@
 import { COMPANY, CONTACT, PRICE_PENCE } from "@shared/service";
 /**
  * BRE470 Piling Mat Designer — Product Configuration
- * Per-design payment model: £299.99 for a design review
+ * Per-design payment model: £300.00 for a design review
  */
 
 export const CPD_PRODUCT = {
@@ -17,8 +17,8 @@ export const PRODUCT = {
   id: "bre470_design",
   name: "BRE470 engineering review and design pack",
   description:
-    "Engineering review by David Miller. After review and acceptance, the PDF pack is delivered by email with drawings, calculations and a working platform risk assessment.",
-  priceGBP: PRICE_PENCE, // £299.99 in pence
+    "Engineering review by David Miller. After review and acceptance, the PDF pack is delivered by email with calculations, dimensioned drawings, risk assessment and method statement (RAMS) and an inspection and test plan (ITP).",
+  priceGBP: PRICE_PENCE, // £300.00 in pence
   currency: "gbp" as const,
 };
 

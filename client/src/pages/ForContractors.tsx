@@ -53,7 +53,7 @@ export default function ForContractors({
       </div>
       <div className="max-w-5xl mx-auto px-6 py-12 space-y-8">
         <section className="space-y-4">
-          <h2 className="text-2xl font-bold">Engineering review for £299.99</h2>
+          <h2 className="text-2xl font-bold">Engineering review for £300.00</h2>
           <p>{REVIEW_NOTICE}</p>
           <p>
             Use the{" "}
@@ -64,8 +64,10 @@ export default function ForContractors({
             reviewer rejects your submission, we refund the amount paid.
           </p>
           <p>
-            Issued PDFs contain the calculations, drawings, risk assessment and
-            a check certificate identifying the reviewer and revision.
+            David Miller checks each new pack before issue. It includes the
+            calculations, drawings, risk assessment and method statement (RAMS),
+            inspection and test plan (ITP) and a check certificate identifying
+            the reviewer and revision.
           </p>
         </section>
         <aside className="border-l-4 border-amber-600 px-5 py-2 space-y-2">

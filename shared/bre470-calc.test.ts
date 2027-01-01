@@ -6,6 +6,17 @@ import {
   type DesignResult,
 } from "./bre470-calc";
 import { PILING_RIGS } from "./rig-database";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  caseFileName,
+  caseIndex,
+  caseName,
+  cases as referenceCases,
+  compare,
+  readCase,
+  quantities,
+} from "../client/src/desk/comparison";
 
 // Inputs come from d74a29d server/design-pack.test.ts (makeDesign and the
 // granular PDF fixture). For the in-scope exercise we select a level site,
@@ -49,22 +60,31 @@ function accepted(input: DesignInputs): DesignResult {
 describe("BR 470 (BRE 2004) · verified worked examples", () => {
   // TODO David Miller: supply the licensed example reference, complete inputs
   // including load cases, source values and independently verified results.
-  // Replace each skip with assertions against that source, never the engine.
-  for (const type of ["cohesive", "granular"])
-    for (const mode of ["unreinforced", "reinforced"]) {
-      it.skip(
-        "TODO David · " +
-          type +
-          " " +
-          mode +
-          " · missing worked inputs, trace and final thickness",
-        () => {
-          throw new Error(
-            "A verified example is required before enabling this test."
-          );
-        }
-      );
-    }
+  // Only set this offline for David's independent, verified source records.
+  // Neither a stored comparison nor our software regression data is evidence.
+  const folder = process.env.BR470_REFERENCE_DIR?.trim();
+  referenceCases.forEach((_, index) => {
+    it.skipIf(!folder)(
+      folder
+        ? caseName(index)
+        : "TODO David · " +
+            caseName(index) +
+            " · missing worked inputs, trace and final thickness",
+      () => {
+        const entry = readCase(
+          readFileSync(join(folder!, caseFileName(index)), "utf8")
+        );
+        expect(caseIndex(entry)).toBe(index);
+        const { result, rows } = compare(entry);
+        expect(result.status).not.toBe("refuse");
+        expect(rows).toHaveLength(quantities.length);
+        // Report labels only. Do not print private or licensed input values in logs.
+        expect(rows.filter(r => r.difference !== 0).map(r => r.key)).toEqual(
+          []
+        );
+      }
+    );
+  });
 });
 
 describe("screen before returning a thickness", () => {

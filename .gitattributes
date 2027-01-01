@@ -1,0 +1,2 @@
+# Preserve form fields, PDF cross-reference offsets and embedded artwork exactly.
+client/src/trial/handouts/*.pdf binary

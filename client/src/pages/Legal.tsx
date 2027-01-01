@@ -75,7 +75,7 @@ export default function Legal() {
         <p className="tw-eyebrow">BRE470 / Information</p>
         <h1>{label}</h1>
         <p>
-          Version <time dateTime={TERMS_VERSION}>21 December 2026</time>
+          Version <time dateTime={TERMS_VERSION}>24 December 2026</time>
         </p>
       </div>
       <div className="legal-layout">

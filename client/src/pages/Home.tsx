@@ -105,9 +105,9 @@ export default function Home() {
                 </p>
               </li>
               <li>
-                <b>Risk assessment and site notes</b>
+                <b>RAMS and inspection &amp; test plan</b>
                 <p>
-                  Hazards, controls, limitations and inspection requirements.
+                  Risk assessment, method statement, inspection stages, test criteria and handover records.
                 </p>
               </li>
             </ul>

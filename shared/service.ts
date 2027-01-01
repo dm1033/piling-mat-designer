@@ -10,7 +10,7 @@ export const QUOTE_URL =
 export const TRUSTPILOT_URL =
   "https://uk.trustpilot.com/review/www.temporaryworksconsulting.com";
 export const SITE = "https://www.bre470pilingmatdesign.com";
-export const PRICE_PENCE = 29_999;
+export const PRICE_PENCE = 30_000;
 export const PRICE = "£" + (PRICE_PENCE / 100).toFixed(2);
 export const VALUE = `Preliminary BR 470 piling mat thickness in minutes — free. Engineer-reviewed design pack ${PRICE}.`;
 export const TIMING =

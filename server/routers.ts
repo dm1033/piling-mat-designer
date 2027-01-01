@@ -1,4 +1,5 @@
 import { serviceCounts } from "./analytics";
+import { readProjectPack } from "./review/project-record";
 import { startChoices, TERMS_VERSION } from "../shared/terms";
 import { authMode } from "./_core/sdk";
 import { reviewRouter } from "./review/router";
@@ -447,6 +448,9 @@ export const appRouter = router({
         if (!design) throw new Error("Design not found");
         return {
           ...design,
+          issueDetails: design.reviewNotes
+            ? readProjectPack(design.termsVersion, design.reviewNotes)
+            : null,
           configuredReviewer: process.env.REVIEWER_NAME || null,
           certificate: CERTIFICATE,
         };

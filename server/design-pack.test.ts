@@ -45,7 +45,7 @@ function makeDesign(overrides: Partial<Design> = {}): Design {
     certificateRef: "BRE470-2026-00001",
     stripePaymentIntentId: null,
     stripeSessionId: "cs_test_123",
-    amountPence: 29999,
+    amountPence: 30000,
     currency: "gbp",
     paymentStatus: "completed",
     projectName: "Test Project",

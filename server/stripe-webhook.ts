@@ -10,6 +10,7 @@ import {
 import { notifyOwner } from "./_core/notification";
 import { getStripe, stripeConfigured } from "./stripe";
 import { reconcileRefund } from "./review/refund";
+import { LEGACY_TERMS_VERSION, LEGACY_PRICE_PENCE } from "../shared/terms";
 import { PRODUCT, CPD_PRODUCT } from "./products";
 
 export async function settle(session: Stripe.Checkout.Session) {
@@ -18,6 +19,13 @@ export async function settle(session: Stripe.Checkout.Session) {
   if (session.payment_status !== "paid") return; // wait for async_payment_succeeded
   const design = meta.purchase_type === "design";
   const product = design ? PRODUCT : CPD_PRODUCT;
+  // A retry can concern a checkout created at the previous list price.
+  // The order in our database chooses the price, never browser metadata.
+  const row = design ? await getDesignBySessionId(session.id) : undefined;
+  const price =
+    row?.termsVersion === LEGACY_TERMS_VERSION
+      ? LEGACY_PRICE_PENCE
+      : product.priceGBP;
   const intent =
     typeof session.payment_intent === "string"
       ? session.payment_intent
@@ -27,11 +35,11 @@ export async function settle(session: Stripe.Checkout.Session) {
     session.mode !== "payment" ||
     session.status !== "complete" ||
     session.currency !== product.currency ||
-    session.amount_subtotal !== product.priceGBP ||
+    session.amount_subtotal !== price ||
     !session.amount_total ||
     session.amount_total < 0 ||
     discount < 0 ||
-    session.amount_total + discount !== product.priceGBP ||
+    session.amount_total + discount !== price ||
     !intent?.startsWith("pi_")
   ) {
     throw new Error("Unmatched payment");
@@ -48,7 +56,6 @@ export async function settle(session: Stripe.Checkout.Session) {
     }
     return;
   }
-  const row = await getDesignBySessionId(session.id);
   const email = z
     .string()
     .email()

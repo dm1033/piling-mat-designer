@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 
 // ── Pure logic helpers (mirrors server/routers.ts promo.validate procedure) ──
 
-const DESIGN_PRICE_PENCE = 29999; // £299.99
+const DESIGN_PRICE_PENCE = 30000; // £300.00
 const CPD_PRICE_PENCE = 1999;     // £19.99
 
 function buildDiscountDescription(percentOff: number | null, amountOff: number | null): string {
@@ -26,7 +26,7 @@ function calcDiscountedPrice(basePrice: number, percentOff: number | null, amoun
 describe("promo code discount calculation logic", () => {
   it("calculates discounted design price for 20% off", () => {
     const result = calcDiscountedPrice(DESIGN_PRICE_PENCE, 20, null);
-    expect(result).toBe(23999); // £239.99
+    expect(result).toBe(24000); // £240.00
   });
 
   it("calculates discounted CPD price for 50% off", () => {
@@ -36,7 +36,7 @@ describe("promo code discount calculation logic", () => {
 
   it("calculates discounted design price for £50 amount_off", () => {
     const result = calcDiscountedPrice(DESIGN_PRICE_PENCE, null, 5000);
-    expect(result).toBe(24999); // £249.99
+    expect(result).toBe(25000); // £250.00
   });
 
   it("clamps discounted CPD price to 0 for large amount_off", () => {
@@ -68,7 +68,7 @@ describe("promo code discount calculation logic", () => {
   it("prefers percent_off over amount_off when both are set", () => {
     // Stripe should never send both, but if it does, percent_off takes priority
     expect(buildDiscountDescription(20, 5000)).toBe("20% off");
-    expect(calcDiscountedPrice(DESIGN_PRICE_PENCE, 20, 5000)).toBe(23999);
+    expect(calcDiscountedPrice(DESIGN_PRICE_PENCE, 20, 5000)).toBe(24000);
   });
 
   it("correctly formats pence to pounds in description", () => {

@@ -49,5 +49,19 @@ Every accepted calculation keeps the full trial history. The two existing MySQL 
 
 - Check the published references marked **TO CONFIRM** beside the equations. Verify the scope, shape factors and table entries, applicability of linear interpolation, the loading factors in each check and the case 1 comparison on cohesive ground.
 - Confirm the minimum thickness rule, reinforcement factor, cover including a zero initial depth, ignoring-reinforcement check, search increment, 25 mm rounding and upper applicability limits. Review the conservative refusals and handling of groundwater, slope, unusual loading and a subgrade-only result.
-- Supply independently verified cohesive and granular examples, both with and without reinforcement, under the terms of the licensed copy. For each, identify the source and revision, complete input values and units, expected intermediate checks, unrounded governing depth and final thickness. Replace the corresponding TODO in [the test suite](../shared/bre470-calc.test.ts). Do not copy licensed pages into the repository.
+- Supply independently verified cohesive and granular examples, both with and without reinforcement, under the terms of the licensed copy. For each, identify the source and revision, complete input values and units, expected intermediate checks, unrounded governing depth and final thickness. Use the private comparison procedure below. Do not copy licensed pages into the repository.
 - Check the risk wording, geometric drawing annotations and project checking responsibilities. Record the manufacturer evidence for the catalogue and approve the revised guidance pages before publication.
+
+## Private comparison procedure
+
+1. David or the appointed independent checker prepares all four examples independently of this software. Use only data the checker is entitled to process. Keep the underlying records, review and sign-off in the project’s protected document system.
+2. In the owner desk choose **Worked examples**, select the ground and reinforcement case and enter its source, revision, date, author, ground properties, proposed material, geometry and both supplier load cases. Enter the independent values of Rs, Rp and Du for each case, then the governing depth before rounding in metres and final thickness in millimetres. There are no defaults.
+3. Choose **Compare values**. Inspect the full audit trail, substituted values, trial iterations, factors, warnings and refusals. The table shows the software value minus the independent value. There is no implied tolerance. Record the reason for every difference. Do not change a source value to force agreement.
+4. Use **Save comparison** for each case. Protect these files outside the checkout and outside every published directory. Loading a saved file recomputes the comparison from its inputs. A JSON file cannot authenticate an engineer or verify its own provenance.
+5. Only after the source records have been verified independently, run the [four reference checks](../shared/bre470-calc.test.ts) locally against a folder containing the four original filenames.
+
+```sh
+BR470_REFERENCE_DIR=/private/verified-examples pnpm exec vitest run shared/bre470-calc.test.ts
+```
+
+Without this optional test setting the four examples remain explicitly skipped. With the setting, missing files, wrong cases, refused calculations or unequal numeric values fail their checks. Review the remaining calculation stages by hand. A matching comparison cannot confirm scope, replace the licensed method review, authorise issue or enable checkout. The synthetic round-trip tests in the desk exist only to test file handling and the display of differences.

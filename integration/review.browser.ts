@@ -18,6 +18,7 @@ import { localArchive } from "./storage";
 import { localIdentity } from "./identity";
 import { COOKIE_NAME } from "../shared/const";
 import { REVIEW_NOTICE } from "../shared/review";
+import { packFields } from "../shared/project-pack";
 import { TERMS_VERSION } from "../shared/terms";
 import * as db from "../server/db";
 import { sha256 } from "../server/review/integrity";
@@ -92,7 +93,7 @@ const fixture = createServer((req, res) => {
       id: url.pathname.split("/").pop(),
       currency: "gbp",
       livemode: false,
-      amount_received: 29999,
+      amount_received: 30000,
       status: "succeeded",
       latest_charge: {
         paid: true,
@@ -176,7 +177,7 @@ async function createPayment(requester: Page, buyer: string, signIn = false) {
   await requester.getByRole("button", { name: "Review options" }).click();
   if (signIn) {
     await requester
-      .getByRole("button", { name: "Submit for engineering review — £299.99" })
+      .getByRole("button", { name: "Submit for engineering review — £300.00" })
       .click();
     await requester.getByRole("button", { name: "Restore my entries" }).click();
     await requester.getByRole("button", { name: "Review options" }).click();
@@ -211,13 +212,13 @@ async function createPayment(requester: Page, buyer: string, signIn = false) {
   await accept.check();
   await audit(requester, "Checkout");
   await requester
-    .getByRole("button", { name: "Submit for engineering review — £299.99" })
+    .getByRole("button", { name: "Submit for engineering review — £300.00" })
     .click();
   await requester
     .getByRole("heading", { name: "Stripe HTTP test fixture" })
     .waitFor();
   const { id: sessionId, p: params, key } = checkouts.at(-1)!;
-  expect(params.get("line_items[0][price_data][unit_amount]")).toBe("29999");
+  expect(params.get("line_items[0][price_data][unit_amount]")).toBe("30000");
   expect(params.get("line_items[0][price_data][currency]")).toBe("gbp");
   expect(params.get("mode")).toBe("payment");
   expect(params.get("metadata[purchase_type]")).toBe("design");
@@ -252,18 +253,16 @@ async function createPayment(requester: Page, buyer: string, signIn = false) {
         status: "complete",
         currency: "gbp",
         customer_details: { email },
-        amount_subtotal: 29999,
-        amount_total: 29999,
+        amount_subtotal: 30000,
+        amount_total: 30000,
         payment_intent: "pi_" + randomUUID(),
       },
     },
   });
-  const signature = stripe
-    .getStripe()
-    .webhooks.generateTestHeaderString({
-      payload,
-      secret: config.STRIPE_WEBHOOK_SECRET,
-    });
+  const signature = stripe.getStripe().webhooks.generateTestHeaderString({
+    payload,
+    secret: config.STRIPE_WEBHOOK_SECRET,
+  });
   const res = await fetch(root + "/api/stripe/webhook", {
     method: "POST",
     headers: {
@@ -400,6 +399,11 @@ it("receives a submission, queries, issues once and refunds a second submission"
     await p.getByRole("button", { name: "Approve", exact: true }).waitFor();
     await button("Approve");
     await p.getByLabel("Revision", { exact: true }).fill("T02");
+    for (const [key, label] of packFields) {
+      await p
+        .getByLabel(label, { exact: true })
+        .fill("Synthetic trace only for " + key);
+    }
     await p
       .getByLabel("Private review notes")
       .fill("Synthetic test only. No project review.");

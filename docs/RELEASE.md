@@ -25,13 +25,13 @@ The Express service preserves campaign parameters during redirects. Tags and the
 1. Replace the main site's separate `#bre-buy` payment link, its fallback and any JavaScript that rewrites it. Use a link to the application once it is live. A standalone Payment Link cannot bind a purchase to the authenticated calculation. Reconcile any earlier payments separately with permission. Never send plant data, email or a reference in campaign parameters.
 2. Publish the same reviewed [engine version](CALCULATIONS.md) on both sites. Until then, avoid asserting that both deployed tools run the same release. Have the customer check and re-enter site data in the standalone tool before paying.
 3. Open the existing body and footer links from [the consultancy page](https://www.temporaryworksconsulting.com/bre470) on a returning device and a new browser. Both should end on HTTPS www with `utm_source=temporaryworksconsulting`, `utm_medium=referral` and respectively `utm_campaign=bre470design` and `utm_campaign=footer`. Check a meaningful 200 page, health JSON, apex redirect and the custom 404.
-4. Submit the [public sitemap](https://www.bre470pilingmatdesign.com/sitemap.xml) after release. Inspect the canonical, rendered text and structured data in Search Console. The Product offer is GBP 299.99. Check the displayed price against Checkout. Avoid zero-total discounts for this paid workflow. Check social previews on Home and Calculator. Regenerate the two 1200 × 630 cards with `pnpm build`, `pnpm build:social` and a final `pnpm build` if the artwork changes.
+4. Submit the [public sitemap](https://www.bre470pilingmatdesign.com/sitemap.xml) after release. Inspect the canonical, rendered text and structured data in Search Console. The Product offer is GBP 300.00. Check the displayed price against Checkout. Avoid zero-total discounts for this paid workflow. Check social previews on Home and Calculator. Regenerate the two 1200 × 630 cards with `pnpm build`, `pnpm build:social` and a final `pnpm build` if the artwork changes.
 
 Suggested replacement link for the separate main-site source, after cutover and removal of its payment handler.
 
 ```html
 <a href="https://www.bre470pilingmatdesign.com/calculator?utm_source=temporaryworksconsulting&amp;utm_medium=referral&amp;utm_campaign=bre470design">
-  Submit for engineering review — £299.99
+  Submit for engineering review — £300.00
 </a>
 ```
 
